@@ -273,8 +273,15 @@ and `../Darker`. Read them by relative path; edit them only in the install phase
             install even with `--force`. Line endings are kept: a CRLF file stays CRLF. `crave
             check` checks the locked sections for now; it moves into the project check next.
             `tests/contract_tests.cs` checks the stubs' markers are well formed.
-      - [ ] The project check, `.agents/crave/check.cs`, installed and locked; `crave check` runs
+      - [X] The project check, `.agents/crave/check.cs`, installed and locked; `crave check` runs
             it. It checks files, Crave sections and cited headings.
+            *Done:* `crave check` runs Crave's copy, so the check has one implementation.
+            `contract/required_headings.txt` lists the cited headings; install records them, and
+            every contract file, under `contract` in the lock. `check.cs` repeats the hash and
+            marker rules of `crave.cs` (file-based programs cannot share code); the installer rows
+            that install and then check would fail if the two disagreed. Rehearsed: Brighter
+            `master` passes from its own root; Darker fails, because its `documentation.md` has
+            no *Comments in Code* section (Phase 3). CI runs Brighter's check from Brighter's root.
       - [ ] Split the `testing.md` and `adr_frontmatter.md` templates into Crave sections and
             project sections; point the skills that depend on them at the file.
       - [ ] The adoption skill: from Crave's template, propose project sections from a project's
@@ -306,7 +313,8 @@ and `../Darker`. Read them by relative path; edit them only in the install phase
 ## Phase 3 — Adopt in Darker
 
 - [ ] Sort Darker's drift into local customisations (move into Darker's `.agent_instructions`) and
-      staleness (drop).
+      staleness (drop). Darker's `documentation.md` lacks *Comments in Code*, which skills cite;
+      the project check reports it.
 - [ ] Install. Check Darker's in-flight specs and bugfixes still resolve (route resolver and flows
       are new to Darker).
 

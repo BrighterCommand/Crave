@@ -1,0 +1,14 @@
+# Headings that skills cite by name in .agent_instructions contract files, one per line as
+# `<file>: <heading>`. crave install records them in each project's .crave.lock, and the project's
+# check (.agents/crave/check.cs) fails if a contract file lacks one. tests/contract_tests.cs checks
+# that every stub has the headings listed for it.
+documentation.md: Comments in Code
+documentation.md: Architecture Decision Records
+documentation.md: ADR structure
+documentation.md: Diagrams in ADRs
+testing.md: TDD Style
+testing.md: The review gear
+adr_frontmatter.md: Schema
+adr_frontmatter.md: Status
+adr_frontmatter.md: Tag taxonomy (controlled vocabulary)
+adr_frontmatter.md: Derived index

@@ -28,10 +28,13 @@ that contract: which files a project must have, and what each must answer.
 - A file with no markers and no lock entry is *not adopted*: install reports it and leaves it
   alone. Adopting it is a guided walk (Architecture 12 in `specs/PLAN.md`).
 - A refused install (a conflict without `--force`) writes nothing: no stubs, no sections.
+- `required_headings.txt` lists the headings skills cite. Install records every contract file, with
+  its required headings, in the lock under `contract`. The project's check
+  (`dotnet run .agents/crave/check.cs`) fails if a contract file is missing or lacks one.
 
 Each stub starts with a note that marks it as a stub and lists, under each heading, the questions
-the project must answer. Keep the headings: skills cite some of them by name, and
-`tests/contract_tests.cs` checks those are present.
+the project must answer. Keep the headings: skills cite some of them by name (listed in
+`required_headings.txt`), and `tests/contract_tests.cs` checks every stub has them.
 
 ## The files
 

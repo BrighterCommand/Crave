@@ -635,6 +635,61 @@ Row("check passes on an untouched install", t =>
     t.ExitCode(t.Run("check", "--target", target), Ok);
 });
 
+Row("install records the contract's files and required headings in the lock", t =>
+{
+    var source = t.Source(new()
+    {
+        [Stub] = Template("gate\n"),
+        ["contract/agent_instructions/code_style.md"] = "# Code Style\n",
+        ["contract/required_headings.txt"] = "# file: heading\ntesting.md: TDD Style\n",
+    });
+    var target = t.Target();
+
+    t.ExitCode(t.Install(source, target), Ok);
+
+    t.Equal("required headings", t.Lock(target)?["contract"]?[Contract]?.ToJsonString(), "[\"TDD Style\"]");
+    t.Equal("contract file without headings", t.Lock(target)?["contract"]?[".agent_instructions/code_style.md"]?.ToJsonString(), "[]");
+});
+
+Row("check fails when a contract file is missing or lacks a heading skills cite", t =>
+{
+    var source = t.Source(new()
+    {
+        [Stub] = Template("gate\n"),
+        ["contract/agent_instructions/code_style.md"] = "# Code Style\n",
+        ["contract/required_headings.txt"] = "testing.md: TDD Style\n",
+    });
+    var target = t.Target();
+    t.ExitCode(t.Install(source, target), Ok);
+    t.ExitCode(t.Run("check", "--target", target), Ok);
+
+    File.Delete(Path.Combine(target, ".agent_instructions/code_style.md"));
+    File.WriteAllText(Path.Combine(target, Contract), Template("gate\n").Replace("## TDD Style", "## Testing Style"));
+    var run = t.Run("check", "--target", target);
+
+    t.ExitCode(run, Drift);
+    t.OutputContains(run, ".agent_instructions/code_style.md");
+    t.OutputContains(run, "TDD Style");
+});
+
+Row("the installed check runs in the project, without Crave", t =>
+{
+    var source = t.Source(new()
+    {
+        [".claude/commands/spec/new.md"] = "new\n",
+        [".agents/crave/check.cs"] = File.ReadAllText(Path.Combine(Path.GetDirectoryName(installerPath)!, ".agents/crave/check.cs")),
+    });
+    var target = t.Target();
+    t.ExitCode(t.Install(source, target), Ok);
+
+    t.ExitCode(t.RunInstalledCheck(target), Ok);
+    File.WriteAllText(Path.Combine(target, ".claude/commands/spec/new.md"), "edited\n");
+    var run = t.RunInstalledCheck(target);
+
+    t.ExitCode(run, Drift);
+    t.OutputContains(run, ".claude/commands/spec/new.md");
+});
+
 Row("check reports edited and missing files", t =>
 {
     var source = t.Source(new()
@@ -733,6 +788,10 @@ internal sealed class Harness(string installerPath) : IDisposable
 
     public ProcessResult Run(params string[] arguments) =>
         Process("dotnet", _root, ["run", installerPath, "--", .. arguments]);
+
+    // The project's own check, run from the project's root as a contributor would.
+    public ProcessResult RunInstalledCheck(string target) =>
+        Process("dotnet", target, ["run", Path.Combine(target, ".agents/crave/check.cs")]);
 
     public JsonObject? Lock(string target)
     {
