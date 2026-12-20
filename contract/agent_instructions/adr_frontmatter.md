@@ -17,8 +17,9 @@ This document defines the YAML frontmatter that every Architecture Decision Reco
 
 <!-- crave:begin why -->
 Agents (and people) need to find prior ADRs relevant to a new design without reading every ADR in
-full. A small, structured metadata block at the top of each ADR lets a reader scan `title`,
-`summary` and `tags` cheaply and decide which ADRs are worth opening.
+full. Grepping whole ADR bodies is expensive in tokens and pollutes context, especially with
+superseded decisions. A small, structured metadata block at the top of each ADR lets a reader scan
+`title`, `summary` and `tags` cheaply and decide which ADRs are worth opening.
 <!-- crave:end why -->
 
 ## Schema
@@ -130,12 +131,16 @@ inventing an ad-hoc tag.
 <!-- crave:begin derived-index -->
 `docs/adr/index.md` is a table generated *from* the frontmatter (id, title, status, tags,
 summary). It is a derived cache: never hand-edit it. The generated file carries a `DO NOT EDIT`
-banner. `/adr` and `/spec:approve` regenerate it through `/adr:regenerate-index`; by hand, run:
+banner.
+
+**Regenerate it after adding an ADR or changing any frontmatter** (status, tags, summary, title).
+`/adr` and `/spec:approve` regenerate it through `/adr:regenerate-index`; by hand, run:
 
 ```bash
 awk -f .claude/commands/adr/generate_adr_index.awk docs/adr/[0-9]*.md > docs/adr/index.md
 ```
 
 The generator reads only the frontmatter block of each ADR, keys rows off `id`, and orders by
-filename. Rerunning it with no ADR changes produces no diff.
+filename. It is deterministic: rerunning it with no ADR changes produces no diff, so a dirty
+`index.md` after regeneration means an ADR's frontmatter actually changed.
 <!-- crave:end derived-index -->
