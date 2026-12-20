@@ -26,6 +26,12 @@ const string WordCountEightTarget = $"{WordCountFixturesDir}/wordcount-eight.md"
 const string WordCountConformingTarget = $"{WordCountFixturesDir}/wordcount-conforming.md";
 const string WordCountMissingTarget = $"{WordCountFixturesDir}/wordcount-does-not-exist.md";
 
+// Every target any row writes to, and their git status before any row runs. A path already
+// untracked or modified (fixtures a fresh install has not committed yet) is not this run's residue.
+string[] residueTargets =
+    [DeclaredTarget, ZeroIdTarget, NoTasksTarget, AdrUnresolvedTarget, UnfinishedTarget, CalibrationTarget, "specs/x"];
+var statusBeforeRows = GitStatusLines(repositoryRoot, residueTargets).ToHashSet(StringComparer.Ordinal);
+
 // The declared fixture's file fields (tasks, declared ids, .adr-list) — read from the working
 // tree, so they hold the same values on the plain, unpinned row below and on a pinned run
 // against the same target (T5.1: "its file fields equal those of its unpinned row").
@@ -438,9 +444,7 @@ failedAssertions += CheckLedgerLeftAsFound(declaredRow, repositoryRoot);
 failedAssertions += CheckPlantedLedgerUntouchedOnGateFailure(repositoryRoot, UnfinishedTarget);
 
 // T7.1 residue guard (AC-83). Run last, over every target any row above used.
-failedAssertions += CheckNoWriteResidue(
-    repositoryRoot,
-    [DeclaredTarget, ZeroIdTarget, NoTasksTarget, AdrUnresolvedTarget, UnfinishedTarget, CalibrationTarget, "specs/x"]);
+failedAssertions += CheckNoWriteResidue(repositoryRoot, residueTargets, statusBeforeRows);
 
 // T13.1 FR-13 invariant (AC-81, NFR-9): no paragraph outside the risk-step markers may combine a
 // conditional keyword with a level name. Not a Row — it inspects the command file, not a ledger.
@@ -1876,10 +1880,11 @@ static IEnumerable<string> SplitIntoParagraphs(string text)
 }
 
 // T7.1 residue guard (AC-83): after every other row has run, no .show-me-ledger.json.tmp and no
-// other untracked or modified file remains in any target this script touches. It cannot be
+// other untracked or modified file remains in any target this script touches, beyond what git
+// status showed there before the first row. It cannot be
 // observed red — T3.1's plain write never created a temporary file — so it is a regression guard
 // against a future change to the write path, not a red/green test (NFR-9, *What it does not test*).
-static int CheckNoWriteResidue(string repositoryRoot, string[] targets)
+static int CheckNoWriteResidue(string repositoryRoot, string[] targets, IReadOnlySet<string> statusBeforeRows)
 {
     var failures = 0;
 
@@ -1893,6 +1898,19 @@ static int CheckNoWriteResidue(string repositoryRoot, string[] targets)
         }
     }
 
+    foreach (var line in GitStatusLines(repositoryRoot, targets).Where(line => !statusBeforeRows.Contains(line)))
+    {
+        Console.WriteLine($"FAIL write residue: untracked or modified path left behind: {line}");
+        failures++;
+    }
+
+    return failures;
+}
+
+// One line per untracked or modified file under the targets; untracked directories are listed
+// file by file, so a new file inside a directory that was already untracked still shows.
+static IEnumerable<string> GitStatusLines(string repositoryRoot, string[] targets)
+{
     var startInfo = new ProcessStartInfo("git")
     {
         WorkingDirectory = repositoryRoot,
@@ -1902,6 +1920,7 @@ static int CheckNoWriteResidue(string repositoryRoot, string[] targets)
     };
     startInfo.ArgumentList.Add("status");
     startInfo.ArgumentList.Add("--porcelain");
+    startInfo.ArgumentList.Add("--untracked-files=all");
     startInfo.ArgumentList.Add("--");
     foreach (var target in targets)
     {
@@ -1912,13 +1931,7 @@ static int CheckNoWriteResidue(string repositoryRoot, string[] targets)
     var output = process.StandardOutput.ReadToEnd();
     process.WaitForExit();
 
-    foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-    {
-        Console.WriteLine($"FAIL write residue: untracked or modified path left behind: {line}");
-        failures++;
-    }
-
-    return failures;
+    return output.Split('\n', StringSplitOptions.RemoveEmptyEntries);
 }
 
 sealed record RunResult(int ExitCode, byte[]? LedgerBytes, JsonDocument? Ledger, JsonDocument? GateRecord, JsonDocument? WordCountRecord);
