@@ -18,46 +18,32 @@ and go on to the implementation.
 - Green: write the least code that makes the test pass.
 - Refactor: improve the design, with the tests green.
 
+This holds for integration tests too. Where the behaviour already exists, take the
+characterisation route `/tdd:test-first` describes (RED observed through a named mutation). There
+is no test-after.
+
 The approval gate is **armed by default**. Only a deliberate, recorded and scoped gear shift that
 the user makes with `/spec:gear` disarms it. Never disarm it by assumption, because a note in a
 scratch file says so, or because the tasks look repetitive.
 <!-- crave:end tdd-gate -->
 
 <!-- crave:begin tdd-style -->
-- Use TDD where possible.
-- Name test methods in the format: When_[condition]_should_[expected_behavior].
-- Name test classes `[Behavior]Tests`: the `When_` convention is for method names and file names
-  only, never class names. For example `OrderTotalCalculationTests`.
-- Prefer a test case per file.
-- Name test files for the test method in the file, i.e. When_[condition]_should_[expected_behavior].cs
-- If you have multiple test cases per file (e.g. shared complex set up), the class name should
-  describe the behavior being tested across all tests, and the file is named after the happy path
-  test method.
-- Ensure all new features and bug fixes include appropriate test coverage.
-- We write developer tests
-  - Failure of a test case implicates the most recent edit.
-  - Do not use mocks to isolate the System Under Test (SUT).
-    - We prefer developer tests that implicate the most recent edit, not isolation of classes.
-- Where possible, avoid writing tests after.
-  - This will not give you scope control - only writing the code required by tests.
-    - You should only write the code necessary for a test to pass; do not write speculative code.
-  - It will not push you to focus on design of your classes for behavior.
-    - Pay attention to the usability of your class and method; it should be self-describing.
-  - We accept test after when working with I/O implementations, where test-first is impractical.
-- Tests should confirm the behavior of the SUT.
-  - A test is a specification-first exploration of the behavior of the system.
-    - A test provides an executable specification, of a given behavior.
-  - Tests should be coupled to the behavior of the system and not to the implementation details.
-    - It should be possible to refactor implementation details, without breaking tests.
-  - Tests should use the Arrange/Act/Assert structure; make it explicit with comments i.e. //Arrange //Act //Assert
-    - The Arrange should set up any pre-conditions for the test.
-    - The Arrange code should be within the constructor of the test class, if shared by multiple tests
-    - The Arrange code should use the Evident Data pattern.
-      - In Evident Data we highlight the state that impacts the test outcome.
-      - We may use the Test Data Builder pattern to hide noise, so as to focus on Evident Data.
-- The trigger for a new test is a new behavior.
-  - The trigger for a new test is NOT a new method.
-  - The next test should always be the most obvious step you can make towards implementing the requirement
+- A test is an executable specification of one behaviour. The trigger for a new test is a new
+  behaviour, not a new method; the next test is the most obvious step towards the requirement.
+- Couple tests to behaviour, not to implementation: it must be possible to refactor without
+  breaking a test. The sections below follow from this.
+- Write only the code a test needs, and no speculative code. Writing the test first is what gives
+  you that scope control, and it pushes the design towards usable, self-describing types.
+- Name test methods `When_[condition]_should_[expected_behavior]`, and the file after the method:
+  `When_[condition]_should_[expected_behavior].cs`.
+- Name test classes `[Behavior]Tests`, for example `OrderTotalCalculationTests`. `When_` is for
+  methods and files only, never classes.
+- Prefer one test case per file. Where tests share complex set-up, put them in one file named after
+  the happy-path test, in a class named for the shared behaviour.
+- Use Arrange/Act/Assert, marked with `//Arrange`, `//Act` and `//Assert` comments. Shared Arrange
+  code goes in the test class's constructor.
+- Use Evident Data: make the state that decides the outcome stand out, and hide the rest behind a
+  Test Data Builder if it is noisy.
 <!-- crave:end tdd-style -->
 
 *What this project adds:*
@@ -84,96 +70,81 @@ that hold in both gears? If not, delete this line.
 ## Test Scope and Isolation
 
 <!-- crave:begin test-scope -->
-- Only test exports from an assembly
-  - To be clear, this means an access modifier of public on methods on public classes.
-  - Do not test details, such as methods on internal classes, or private methods.
-- Do not expose more than is necessary from an assembly
-  - An assembly is a module, it's surface area should be as narrow as possible.
-  - Do not make export classes or methods from a module to test them; we only test exports from modules, not implementation details.
-  - By following the rules for only testing behaviors, you only need to write tests for the behaviors exposed from the module not its details.
-  - Private or Internal classes used in the implementation do not need tests - they are covered by the behavior that led to their creation.
+- A module is an assembly. Test it through its exports: public members of public types. Do not test
+  private members or internal types directly; the behaviour that led to them covers them.
+- Keep a module's surface narrow: do not export something only to test it. *Narrow and deep*
+  below says when widening is legitimate.
+- A failing developer test implicates the most recent edit. Isolation is between modules, not
+  between classes: inside the module under test, use the real classes (see *Test Doubles*).
 <!-- crave:end test-scope -->
 
 ### Narrow and deep — and when widening the surface is legitimate
 
 <!-- crave:begin narrow-and-deep -->
-- The goal these rules serve is a module that is **narrow and deep**, not wide and shallow: a small
-  surface hiding substantial behaviour. The rules above, and *No InternalsVisibleTo* below, all
-  forbid the same one thing — **coupling a test to the module's implementation details**.
-- Read that way, "do not export to test" is **conditional, not absolute**. What it forbids is
-  widening the surface to reach *inside*. Before widening, ask:
-  **is there a path through the module's existing exports to the behaviour under test?**
-  - If there is, widening is unjustified — test through that path.
-  - If there is not, exporting may be the only way to test the behaviour at all. Then widen
-    **honestly**: make it public, and record what was widened and why (in the ADR, or the PR).
-- **Having to widen is a design signal, not just a cost.** If no existing export reaches the
-  behaviour, the module's contract may be missing a name for something it already depends on
-  internally. Ask what the new export *says about the module* before assuming it is a testing
-  concession:
-  - A widening that other callers would genuinely want is a real term of the contract, and the fact
-    that a test wanted it first is incidental.
-  - A widening that only a test could ever want is a smell. The design is probably wrong somewhere
-    else, and the export is hiding that rather than fixing it.
-- The honest check, after the fact: does anything other than a test ever call it? If nothing ever
-  does, it was a testing concession after all, and should be revisited.
+- The goal is a module that is **narrow and deep**: a small surface hiding substantial behaviour.
+  The rules here and in *No InternalsVisibleTo* forbid one thing: **coupling a test to the module's
+  implementation details**.
+- So "do not export to test" is conditional. Before widening, ask whether a path through the
+  module's existing exports reaches the behaviour. If one does, test through it. If none does,
+  widen **honestly**: make it public, and record what was widened and why, in the ADR or the PR.
+- **Having to widen is a design signal.** The module's contract may be missing a name for something
+  it already depends on. A widening other callers would want is a real term of the contract. One
+  that only a test could want is a smell: the design is wrong somewhere else, and the export hides
+  it. Check after the fact: if nothing but a test ever calls it, revisit it.
 <!-- crave:end narrow-and-deep -->
 
 ## Tests Exercise the Production Path
 
 <!-- crave:begin production-path -->
-- **A test that drives a path production never takes has no value.** It does not protect behaviour; it pins an implementation, and it keeps that implementation alive by making its removal look like a regression.
-- Where a public seam can be reached in more than one way, a test must reach it the way production does — supplying the collaborators production supplies, obtained the way production obtains them. A hand-rolled stand-in for something the framework always provides tests a configuration no user has.
-- **When a design change removes a path that only tests were exercising, rewrite the tests onto the production path. Do not keep the path so that the tests keep passing.** Preserving a code path for its tests inverts the relationship: the tests exist to protect behaviour users depend on, not to protect themselves.
-- This is not a licence to weaken coverage. Rewriting a test onto the production path should assert the same property; if the property can no longer be asserted there, that is a finding about the design, not a reason to keep the old path.
+- **A test that drives a path production never takes has no value.** It pins an implementation
+  instead of protecting behaviour, and makes removing that implementation look like a regression.
+- Where a public seam can be reached in more than one way, reach it the way production does, with
+  the collaborators production supplies, obtained the way production obtains them. A hand-rolled
+  stand-in for something the framework always provides tests a configuration no user has.
+- **When a design change removes a path only tests were exercising, move the tests onto the
+  production path; do not keep the path so that the tests keep passing.** The moved tests must
+  assert the same property. If it can no longer be asserted there, that is a finding about the
+  design, not a reason to keep the old path.
 <!-- crave:end production-path -->
 
 ## No InternalsVisibleTo
 
 <!-- crave:begin no-internals-visible-to -->
-- **NEVER use `InternalsVisibleTo` to expose internal classes for testing.**
-- Internal classes should NOT be driven by unit tests directly.
-- Internal classes should emerge as implementation details through refactoring:
-  1. First, implement behavior in the public class (keep it simple)
-  2. As complexity grows, extract internal helper classes through refactoring
-  3. Tests always go through the public interface - internal classes are covered by those tests
-- If you need to inject a dependency for testing (e.g., randomness, I/O), make the interface **public** so it can be injected through the public API.
-- **`InternalsVisibleTo` is rejected because it makes `internal` a lie.** The comfort of `internal`
-  is that a member may be refactored freely, since every dependency on it lives inside the module.
-  Once tests in another assembly bind to it, that is false — refactoring breaks them. The member has
-  been made public in effect, just to a narrower audience, while the keyword still claims otherwise.
-  Prefer honesty: make it public and record the widening (see *Narrow and deep* above), which at
-  least forces the question of why it belongs on the module.
-- The goal is that tests are coupled to behavior, not implementation. Refactoring internals should never break tests.
+- **Never use `InternalsVisibleTo` to reach internal types from tests.** It makes `internal` a lie:
+  `internal` promises a member can be refactored freely because every dependency on it is inside
+  the module, and a test in another assembly breaks that promise. If a type must be reached from
+  outside, make it public and record the widening (see *Narrow and deep*).
+- Internal types emerge through refactoring: implement the behaviour in the public type first, then
+  extract internal helpers as complexity grows. The tests through the public type cover them.
 <!-- crave:end no-internals-visible-to -->
 
 ## Exploratory Tests for Implementation Details
 
 <!-- crave:begin exploratory-tests -->
-- You may write tests against a public class to explore and validate an algorithm or implementation detail during development.
-- Once you are confident the detail is correct, make the class `internal` and delete the exploratory tests.
-- The internal class must then be exercised indirectly through tests on the public classes that use it.
-- Do not leave exploratory tests in the codebase — they couple tests to implementation details and prevent refactoring.
+- The one sanctioned exception to testing only exports, and a temporary one: while developing an
+  algorithm, you may make its class public and test it directly to explore it.
+- Once you are confident, make the class `internal` and delete the exploratory tests. The tests
+  on the public types that use it now cover it. Never leave exploratory tests behind.
 <!-- crave:end exploratory-tests -->
 
 ## Test Doubles
 
 <!-- crave:begin test-doubles -->
-- Do NOT use fakes or mocks for isolating a class.
-  - We use developer tests: isolation is to the most recent edit, not a class.
-  - Do not inject dependencies into a constructor or property for test isolation.
-- You MAY use test doubles for I/O or the strategy pattern. Prefer real instances, then in-memory
-  alternatives, then fakes, then mocks.
-  - You may use a test double to replace I/O as it is slow and has shared fixture making tests
-    brittle.
-  - Consider writing in-memory replacements for I/O that could be used in a production system, over
-    a fake or mock. Look for existing classes that use the naming convention `InMemory*`, and use
-    that convention for your own.
-  - If you are testing the implementation of an I/O adapter or an integration (a transport, a
-    store, a DI container), create a suite of tests that use it directly to prove it works. Keep
-    these in test assemblies of their own, so that the core tests, which substitute I/O, run
-    without additional dependencies, and so that each suite shows what it needs to run.
-- Only add code needed to satisfy a behavioral requirement expressed in a test.
-  - Do not add speculative code, the need for which is not indicated by test.
+- **A unit is a module.** A test may replace a type with a test double only when that type belongs
+  to **another** module: it is a port of that module. Never use a double for a type in the module
+  under test; inside the module, use the real classes.
+- An integration test then replaces the double with the other module itself, and proves the two
+  work together.
+- I/O usually has its concrete implementation in another module (a transport, a store), so I/O is
+  the usual thing to double. Doubling it also keeps the module's tests fast and free of shared
+  fixtures.
+- A double is injected through the module's public API, so the type it replaces is public. Never
+  add an injection point only to isolate classes within one module.
+- Prefer, in order: an in-memory implementation good enough for production use (name it
+  `InMemory*`, and look for an existing one first), then a fake, then a mock.
+- Test an adapter or integration (a transport, a store, a DI container) with a suite that uses the
+  real dependency, in a test assembly of its own. The module's other tests then run without that
+  dependency, and each suite shows what it needs to run.
 <!-- crave:end test-doubles -->
 
 *What this project adds:* which in-memory implementations and doubles already exist, where shared
@@ -182,15 +153,14 @@ doubles live, and how they are named.
 ### Waiting for background work
 
 <!-- crave:begin waiting-for-background-work -->
-Replace fixed `Thread.Sleep` or `Task.Delay` calls used to wait for background work with a signal
-from the operation the test cares about. A fixed delay slows down fast runs and can expire too
-early on a busy machine.
+Do not wait for background work with a fixed `Thread.Sleep` or `Task.Delay`: it slows fast runs and
+can expire too early on a busy machine. Wait for a signal from the operation the test cares about.
 
-To make a one-shot signal, wrap the existing in-memory dependency and give the wrapper a
-`TaskCompletionSource` created with `TaskCreationOptions.RunContinuationsAsynchronously`. Delegate
-the operation to the wrapped dependency, then call `TrySetResult()` after it completes. Expose a
-bounded wait, for example `_released.Task.WaitAsync(TimeSpan.FromSeconds(5))`. An early signal stays
-observable, and a missing signal fails the test at the timeout.
+To make a one-shot signal, wrap the in-memory dependency the operation uses. Give the wrapper a
+`TaskCompletionSource` created with `TaskCreationOptions.RunContinuationsAsynchronously`; delegate
+to the wrapped dependency, then call `TrySetResult()`. Expose a bounded wait, such as
+`_released.Task.WaitAsync(TimeSpan.FromSeconds(5))`, so an early signal stays observable and a
+missing one fails the test at the timeout.
 <!-- crave:end waiting-for-background-work -->
 
 *What this project adds:* examples of signals this code base already has, with a link to a test
