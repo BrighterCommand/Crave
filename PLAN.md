@@ -124,9 +124,22 @@ and `../Darker`. Read them by relative path; edit them only in the install phase
       spec-family forms, 0089–0092 slips, routing and approvals, and 0093–0097 modules. 0065
       (ADR frontmatter) stays in Brighter: it governs Brighter's ADRs. Brighter already has
       duplicate numbers, and 0065 makes the filename slug the identity, so keeping numbers is safe.
-- [ ] Add a test pinning the TEST task template line (`**USE COMMAND**: /tdd:test-first …`) in
+- [X] Add a test pinning the TEST task template line (`**USE COMMAND**: /tdd:test-first …`) in
       `spec-tasks`.
-- [ ] CI in Crave runs the script tests (`dotnet run …_tests.cs`).
+      *Done:* `tests/use_command_tests.cs` pins the exact template line, the backtick form
+      `` `/tdd:test-first …` `` (Brighter's specs use it 549 times), and that the command file
+      exists. It lives outside `.claude/` so it is never installed. It was checked against three
+      breakages: a renamed command, lost backticks and a deleted command file.
+- [~] CI in Crave runs the script tests (`dotnet run …_tests.cs`).
+      *Written:* `.github/workflows/script-tests.yml`. Five of the seven script tests read Brighter's
+      own files (`src/`, `specs/`, product ADRs, `.gitignore`) or pinned commits in its history.
+      So CI checks out Brighter at `BRIGHTER_REF` (`45b5c0597`) and copies Crave's tooling over
+      it; locally that copy changes no file. Only `comment_census` and `comment_only_check` run
+      standalone. Phase 2 should make the rest self-contained with fixtures.
+      *Known failure, which predates Crave:* `show_me_facts_tests` fails 4 assertions in Brighter
+      too. It expects `git diff 6145913a0..91d549be6 -- src/` to be 303,715 bytes; Apple git 2.50
+      gives 303,867 with every rename, line-ending and diff-algorithm option tried. Still to do:
+      see what the Linux runner gives, then fix the expectation in Crave.
 - [ ] Installer: copy files, write `.crave.lock`, detect local edits.
 - [ ] Install into Brighter. Pass: zero diff apart from `.crave.lock`.
 
