@@ -460,10 +460,17 @@ internal sealed class Harness(string installerPath) : IDisposable
             Failures.Add($"{what}: expected {expected?.ToString() ?? "null"}, got {actual?.ToString() ?? "null"}");
     }
 
+    // Git writes its objects read-only, which Windows refuses to delete until the flag is cleared.
+    // Cleanup is best effort: a leftover temp directory must not fail the run.
     public void Dispose()
     {
-        try { Directory.Delete(_root, recursive: true); }
-        catch (IOException) { }
+        try
+        {
+            foreach (var file in Directory.EnumerateFiles(_root, "*", SearchOption.AllDirectories))
+                File.SetAttributes(file, FileAttributes.Normal);
+            Directory.Delete(_root, recursive: true);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
     }
 
     private static string Escape(string text) => text.Replace("\r", "\\r").Replace("\n", "\\n");
