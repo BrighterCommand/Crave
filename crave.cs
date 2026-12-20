@@ -60,7 +60,7 @@ int Install(Options options)
     var plan = new List<Change>();
     foreach (var (path, content) in wanted)
     {
-        var wantedHash = Sha256(content);
+        var wantedHash = ContentHash(content);
         var actualHash = HashOf(options.Target, path);
         previous.Files.TryGetValue(path, out var lockedHash);
 
@@ -119,7 +119,7 @@ int Install(Options options)
         }
     }
 
-    var files = wanted.ToDictionary(pair => pair.Key, pair => Sha256(pair.Value), StringComparer.Ordinal);
+    var files = wanted.ToDictionary(pair => pair.Key, pair => ContentHash(pair.Value), StringComparer.Ordinal);
     LockFile.Write(options.Target, new LockFile(commit, options.Agents, files));
 
     int Count(ChangeKind kind) => plan.Count(change => change.Kind == kind);
@@ -160,12 +160,32 @@ int Check(Options options)
     return Ok;
 }
 
-static string Sha256(byte[] content) => Convert.ToHexString(SHA256.HashData(content)).ToLowerInvariant();
+// The hash in .crave.lock. Text is hashed with CRLF normalised to LF, so a Windows checkout (where
+// git writes CRLF under `text=auto`) hashes the same as Linux and macOS. A file is text, as git
+// decides, when its first 8000 bytes hold no NUL; binary files are hashed as they are.
+static string ContentHash(byte[] content)
+{
+    var isBinary = content.AsSpan(0, Math.Min(content.Length, 8000)).Contains((byte)0);
+    if (!isBinary && content.AsSpan().IndexOf("\r\n"u8) >= 0)
+    {
+        var normalised = new MemoryStream(content.Length);
+        for (var i = 0; i < content.Length; i++)
+        {
+            if (content[i] == (byte)'\r' && i + 1 < content.Length && content[i + 1] == (byte)'\n')
+                continue;
+            normalised.WriteByte(content[i]);
+        }
+
+        content = normalised.ToArray();
+    }
+
+    return Convert.ToHexString(SHA256.HashData(content)).ToLowerInvariant();
+}
 
 static string? HashOf(string root, string path)
 {
     var full = Path.Combine(root, path);
-    return File.Exists(full) ? Sha256(File.ReadAllBytes(full)) : null;
+    return File.Exists(full) ? ContentHash(File.ReadAllBytes(full)) : null;
 }
 
 static void WriteFile(string root, string path, byte[] content)
@@ -238,6 +258,7 @@ internal sealed record Options(string Command, string Target, string? Source, IR
 internal sealed record LockFile(string Commit, IReadOnlyList<string> Agents, IReadOnlyDictionary<string, string> Files)
 {
     private const string Name = ".crave.lock";
+    private const string HashMethod = "sha256, text normalised to LF";
 
     public static LockFile Read(string target)
     {
@@ -247,6 +268,9 @@ internal sealed record LockFile(string Commit, IReadOnlyList<string> Agents, IRe
         try
         {
             var root = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
+            var method = root["hash"]?.GetValue<string>();
+            if (method != HashMethod)
+                throw new UsageException($"{path} uses hash method '{method}'; this installer understands '{HashMethod}'");
             var files = root["files"]!.AsObject()
                 .ToDictionary(pair => pair.Key, pair => pair.Value!.GetValue<string>(), StringComparer.Ordinal);
             var agents = root["agents"]!.AsArray().Select(agent => agent!.GetValue<string>()).ToList();
@@ -269,6 +293,7 @@ internal sealed record LockFile(string Commit, IReadOnlyList<string> Agents, IRe
             writer.WriteStartObject("crave");
             writer.WriteString("commit", lockFile.Commit);
             writer.WriteEndObject();
+            writer.WriteString("hash", HashMethod);
             writer.WriteStartArray("agents");
             foreach (var agent in lockFile.Agents.Order(StringComparer.Ordinal))
                 writer.WriteStringValue(agent);

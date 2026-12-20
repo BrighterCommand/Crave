@@ -253,6 +253,66 @@ Row("binary and CRLF content is copied byte for byte", t =>
     t.Equal("binary bytes", Convert.ToHexString(File.ReadAllBytes(Path.Combine(target, ".claude/test-fixtures/blob.bin"))), "000102FF0D0A");
 });
 
+Row("lock hashes text with line endings normalised to LF and says so", t =>
+{
+    var source = t.Source(new() { [".claude/test-fixtures/crlf.txt"] = "a\r\nb\r\n" });
+    var target = t.Target();
+
+    var run = t.Install(source, target);
+
+    t.ExitCode(run, Ok);
+    t.Equal("lock hash method", t.Lock(target)?["hash"]?.GetValue<string>(), "sha256, text normalised to LF");
+    t.Equal("lock hash", t.Lock(target)?["files"]?[".claude/test-fixtures/crlf.txt"]?.GetValue<string>(), Sha256("a\nb\n"));
+});
+
+Row("first install adopts a file that differs only in line endings, as on a Windows checkout", t =>
+{
+    var source = t.Source(new() { [".claude/commands/spec/new.md"] = "one\ntwo\n" });
+    var target = t.Target(new() { [".claude/commands/spec/new.md"] = "one\r\ntwo\r\n" });
+
+    var run = t.Install(source, target);
+
+    t.ExitCode(run, Ok);
+    t.FileEquals(target, ".claude/commands/spec/new.md", "one\r\ntwo\r\n");
+});
+
+Row("check and re-install accept installed text files that git turned into CRLF", t =>
+{
+    var source = t.Source(new() { [".claude/commands/spec/new.md"] = "one\ntwo\n" });
+    var target = t.Target();
+    t.ExitCode(t.Install(source, target), Ok);
+    File.WriteAllText(Path.Combine(target, ".claude/commands/spec/new.md"), "one\r\ntwo\r\n");
+
+    t.ExitCode(t.Run("check", "--target", target), Ok);
+    t.ExitCode(t.Install(source, target), Ok);
+    t.FileEquals(target, ".claude/commands/spec/new.md", "one\r\ntwo\r\n");
+});
+
+Row("a line-ending change inside a binary file is still an edit", t =>
+{
+    var source = t.Source(new());
+    source.WriteBytes(".claude/test-fixtures/blob.bin", [0, 1, 13, 10]);
+    source.Commit(new());
+    var target = t.Target();
+    t.ExitCode(t.Install(source, target), Ok);
+    File.WriteAllBytes(Path.Combine(target, ".claude/test-fixtures/blob.bin"), [0, 1, 10]);
+
+    var run = t.Run("check", "--target", target);
+
+    t.ExitCode(run, Drift);
+    t.OutputContains(run, ".claude/test-fixtures/blob.bin");
+});
+
+Row("a real edit to a CRLF text file is still an edit", t =>
+{
+    var source = t.Source(new() { [".claude/commands/spec/new.md"] = "one\ntwo\n" });
+    var target = t.Target();
+    t.ExitCode(t.Install(source, target), Ok);
+    File.WriteAllText(Path.Combine(target, ".claude/commands/spec/new.md"), "one\r\nTWO\r\n");
+
+    t.ExitCode(t.Run("check", "--target", target), Drift);
+});
+
 Row("check passes on an untouched install", t =>
 {
     var source = t.Source(new() { [".claude/commands/spec/new.md"] = "new\n" });

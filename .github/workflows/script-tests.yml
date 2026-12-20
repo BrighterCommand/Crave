@@ -20,8 +20,15 @@ env:
 
 jobs:
   crave:
-    name: Crave tests
-    runs-on: ubuntu-latest
+    name: Crave tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -35,9 +42,23 @@ jobs:
   install-brighter:
     # Phase 1 pass condition: installing Crave into Brighter changes nothing but .crave.lock.
     # Phase 2 changes the installed files on purpose; replace this job then.
-    name: Install into Brighter (zero diff)
-    runs-on: ubuntu-latest
+    # On Windows, core.autocrlf=true gives the CRLF working tree a Windows contributor has under
+    # Brighter's `* text=auto`; the install must still adopt every file and check must pass.
+    name: Install into Brighter, zero diff (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
     steps:
+      - name: Configure git line endings like a contributor's machine
+        if: runner.os == 'Windows'
+        run: |
+          git config --global core.autocrlf true
+          git config --global core.longpaths true
       - uses: actions/checkout@v7
         with:
           path: crave

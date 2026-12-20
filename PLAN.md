@@ -114,7 +114,7 @@ and `../Darker`. Read them by relative path; edit them only in the install phase
 
 ## Phase 1 — Extract unchanged (Claude only)
 
-- [ ] Freeze tooling edits in Brighter until cutover (Phase 5).
+- [X] Freeze tooling edits in Brighter until cutover (Phase 5). *In force since 2026-12-20.*
 - [X] `git filter-repo` `.claude/commands`, `.claude/flows`, `.claude/test-fixtures` and the tooling
       ADRs from Brighter into Crave, keeping history.
       *Done (2026-12-20):* this is from Brighter `master` at `45b5c0597`: 574 commits and 872 files,
@@ -149,10 +149,15 @@ and `../Darker`. Read them by relative path; edit them only in the install phase
       never leak in. It plans every change first and writes nothing if any file would lose a local
       edit. It removes a file Crave dropped only if that file was not edited. The lock is stable
       JSON: commit, agents and a sha256 per file, with no timestamps. Exit codes: 0 ok, 1 drift,
-      2 usage. `tests/crave_tests.cs` has 18 rows, checked against two broken versions of the
+      2 usage. `tests/crave_tests.cs` has 23 rows, checked against two broken versions of the
       installer.
-      *Not yet:* on a Windows checkout with `* text=auto`, files are CRLF on disk and `check` would
-      report them as edited. Normalise line endings when hashing if Windows contributors need it.
+      *Windows (we have Windows contributors):* hashes treat CRLF as LF in text files (no NUL in the
+      first 8000 bytes, which is git's test), so a checkout with `* text=auto` and CRLF on disk
+      matches the lock. The lock records the method (`"hash": "sha256, text normalised to LF"`),
+      and the installer refuses a lock in any other format. Binary files are hashed byte for byte.
+      Rehearsed on a Brighter clone with `core.autocrlf=true` (828 CRLF files): every file was
+      adopted, only `.crave.lock` is new, and `check` passes. CI runs the installer tests and the
+      Brighter install on `windows-latest` as well.
 - [~] Install into Brighter. Pass: zero diff apart from `.crave.lock`.
       *Rehearsed:* on a fresh clone of Brighter `master` (`45b5c0597`) all 858 files were adopted
       unchanged, only `.crave.lock` is new, and `check` passes. CI repeats this in the
