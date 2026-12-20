@@ -40,6 +40,8 @@ jobs:
         run: dotnet run tests/use_command_tests.cs
       - name: Installer tests
         run: dotnet run tests/crave_tests.cs
+      - name: The .agent_instructions contract
+        run: dotnet run tests/contract_tests.cs
 
   install-brighter:
     # Upgrades a Brighter that already has a lock to this Crave: install must not need --force,
@@ -85,6 +87,9 @@ jobs:
       - name: Show what changed in Brighter
         working-directory: brighter
         run: git status --short --untracked-files=all
+      - name: Brighter's .agent_instructions are its own; install created and changed none
+        working-directory: brighter
+        run: test -z "$(git status --porcelain --untracked-files=all -- .agent_instructions)"
       - name: Check
         working-directory: crave
         run: dotnet run crave.cs -- check --target ../brighter

@@ -208,8 +208,23 @@ and `../Darker`. Read them by relative path; edit them only in the install phase
       passes, and the script tests pass (show-me: macOS only, as before). For Brighter's Phase 2
       install, Brighter's `build_and_development.md` should name `/test-infra:run-tests` as its
       command for infrastructure tests.
-- [ ] Replace Brighter-specific text with references to `.agent_instructions`; write the stubs and
-      the contract description for each file.
+- [X] Write the stubs and the contract description for each `.agent_instructions` file, and teach
+      the installer to create missing ones.
+      *Done:* `contract/agent_instructions/` holds nine stubs (`adr_frontmatter`,
+      `build_and_development`, `code_style`, `dependency_management`, `design_principles`,
+      `documentation`, `project_structure`, `skills_overview`, `testing`), and `contract/README.md`
+      says what each must answer and which skills read it. Brighter's `box_provisioning` and
+      `generated_tests` are project-only. Each stub lists questions under the headings skills cite.
+      `adr_frontmatter`'s stub is mostly filled in, because the ADR scripts depend on its schema.
+      `crave install` creates a missing contract file and never touches an existing one, even with
+      `--force`; contract files stay out of the lock. `tests/contract_tests.cs` checks that every
+      file the library names has a stub and that cited headings exist. Rehearsed: an empty repo
+      gets all nine, Brighter `master` and Darker get none, and Brighter's upgrade still needs no
+      `--force`. CI now fails if the upgrade touches Brighter's `.agent_instructions`.
+      *Later:* some contract content is Crave's method, not the project's (the TDD gate and review
+      gear in `testing.md`, the ADR schema). Copies in each project will drift; the managed
+      AGENTS.md block is the likely home for it.
+- [ ] Replace Brighter-specific text with references to `.agent_instructions`.
       *From the survey:* (1) Brighter rules written into core commands move to `.agent_instructions`:
       the "Brighter-specific" sections of `spec/review.md` (real databases in integration tests,
       cross-backend parity), backend parity in `bugfix/fix.md`, "Brighter Calibration" in

@@ -1,0 +1,87 @@
+#nullable enable
+using System.Text.RegularExpressions;
+
+// Tests for the .agent_instructions contract (contract/README.md). They check that every
+// .agent_instructions file Crave's library names has a stub, that each stub carries the note telling
+// a project what it is, and that the stubs keep the headings skills cite by name.
+//
+// Run from the repository root: dotnet run tests/contract_tests.cs
+
+const string Library = ".claude";
+const string Stubs = "contract/agent_instructions";
+const string StubNote = "> **Stub from Crave.**";
+
+// Files the library names that are not part of the contract: they exist only in Brighter. Phase 2
+// moves the references out of the core commands; remove each entry when its last reference goes.
+string[] projectOnly = ["generated_tests.md"];
+
+// Headings that skills cite by name, as "file.md § Heading" or "file.md → "Heading"".
+(string File, string Heading)[] citedHeadings =
+[
+    ("documentation.md", "Comments in Code"),
+    ("documentation.md", "Architecture Decision Records"),
+    ("documentation.md", "ADR structure"),
+    ("documentation.md", "Diagrams in ADRs"),
+    ("testing.md", "TDD Style"),
+    ("testing.md", "The review gear"),
+    ("adr_frontmatter.md", "Schema"),
+    ("adr_frontmatter.md", "Status"),
+    ("adr_frontmatter.md", "Tag taxonomy (controlled vocabulary)"),
+    ("adr_frontmatter.md", "Derived index"),
+];
+
+if (!Directory.Exists(Stubs) || !Directory.Exists(Library))
+{
+    Console.WriteLine($"FAIL setup: {Stubs} or {Library} not found; run from the repository root");
+    return 1;
+}
+
+var failures = new List<string>();
+var stubs = Directory.GetFiles(Stubs, "*.md").Select(Path.GetFileName).ToHashSet(StringComparer.Ordinal)!;
+
+var referenced = Directory.EnumerateFiles(Library, "*", SearchOption.AllDirectories)
+    .Where(path => path.EndsWith(".md", StringComparison.Ordinal) || path.EndsWith(".cs", StringComparison.Ordinal))
+    .SelectMany(path => Regex.Matches(File.ReadAllText(path), @"\.agent_instructions/([a-z_]+\.md)")
+        .Select(match => (File: match.Groups[1].Value, From: path)))
+    .ToList();
+
+foreach (var group in referenced.GroupBy(reference => reference.File))
+{
+    if (!stubs.Contains(group.Key) && !projectOnly.Contains(group.Key))
+        failures.Add($".agent_instructions/{group.Key} is named by {group.First().From} but has no stub in {Stubs}");
+}
+
+foreach (var entry in projectOnly)
+{
+    if (referenced.All(reference => reference.File != entry))
+        failures.Add($"{entry} is listed as project-only but nothing names it any more; remove it from the list");
+}
+
+foreach (var stub in stubs.Order(StringComparer.Ordinal))
+{
+    var lines = File.ReadAllLines(Path.Combine(Stubs, stub!));
+    if (lines.Length == 0 || !lines[0].StartsWith("# ", StringComparison.Ordinal))
+        failures.Add($"{stub}: must start with a '# ' title");
+    if (!lines.Any(line => line.StartsWith(StubNote, StringComparison.Ordinal)))
+        failures.Add($"{stub}: must carry the note starting '{StubNote}'");
+}
+
+foreach (var (file, heading) in citedHeadings)
+{
+    var path = Path.Combine(Stubs, file);
+    if (!File.Exists(path))
+    {
+        failures.Add($"{file}: cited heading '{heading}' but the stub does not exist");
+        continue;
+    }
+
+    if (!File.ReadAllLines(path).Any(line => Regex.IsMatch(line, $@"^#{{2,4}} {Regex.Escape(heading)}$")))
+        failures.Add($"{file}: skills cite the heading '{heading}', which the stub lacks");
+}
+
+foreach (var failure in failures)
+    Console.WriteLine($"FAIL {failure}");
+Console.WriteLine(failures.Count == 0
+    ? $"PASS contract_tests ({stubs.Count} stubs, {referenced.Count} references, {citedHeadings.Length} cited headings)"
+    : $"{failures.Count} failure(s).");
+return failures.Count == 0 ? 0 : 1;

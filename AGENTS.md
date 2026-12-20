@@ -16,6 +16,7 @@ Claude Code, OpenCode and Codex.
 |---|---|
 | `.claude/commands/`, `.claude/flows/`, `.claude/test-fixtures/` | The library: what `crave install` copies into projects. Scripts and their tests live beside the commands (`*.cs`, `*_tests.cs`). |
 | `docs/adr/` | ADRs about the tooling, moved from Brighter with their numbers kept. |
+| `contract/` | The `.agent_instructions` contract: a stub per file (`contract/agent_instructions/`) and what each must answer (`contract/README.md`). The installer creates missing ones and never overwrites them. |
 | `crave.cs` | The installer (`install`, `check`). |
 | `released.txt` | Paths Crave has handed to projects. They stay in the project when Crave stops shipping them. |
 | `tests/` | Crave's own tests. They are never installed. |
@@ -31,6 +32,7 @@ Needs the .NET 10 SDK and git. Run everything from the repository root.
 ```bash
 dotnet run tests/crave_tests.cs          # installer
 dotnet run tests/use_command_tests.cs    # pins the /tdd:test-first line written into specs
+dotnet run tests/contract_tests.cs       # every .agent_instructions file a skill names has a stub
 dotnet run crave.cs -- install --target <repo> [--force]
 dotnet run crave.cs -- check --target <repo>
 ```
@@ -40,10 +42,14 @@ install into a Brighter checkout and run them from its root, which is what CI do
 (`.github/workflows/script-tests.yml`). Locally, use a throwaway clone:
 
 ```bash
-git clone --shared --no-checkout ../Brighter <scratch> && git -C <scratch> checkout --detach origin/master
+git clone --shared --no-checkout ../Brighter <scratch>
+git -C <scratch> fetch -q https://github.com/BrighterCommand/Brighter master && git -C <scratch> checkout -q --detach FETCH_HEAD
 dotnet run crave.cs -- install --target <scratch> --force
 (cd <scratch> && dotnet run .claude/commands/spec/spec_text_tests.cs)
 ```
+
+Fetch `master` from GitHub as shown: in the clone, `origin/master` is `../Brighter`'s local
+`master`, which may be stale.
 
 `show_me_facts_tests` fails four pinned-diff assertions under Apple's git and passes on Linux.
 Treat CI as the reference.
