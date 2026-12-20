@@ -149,7 +149,7 @@ Then STOP immediately. On `DOWNSHIFTED`, also print the next unchecked task and 
 Resolve the route first, before reading anything else. `{command}` is `/spec:ralph-implement`.
 
 <!-- routing-text:route-instructions:begin -->
-Run `dotnet run .claude/commands/spec/resolve_route.cs -- specs/ --current`. If the exit status is not `0`, or standard output has no line beginning `route-report: `, or the JSON after that prefix on the last such line does not parse, stop. Print `{command} could not run the route resolver (.claude/commands/spec/resolve_route.cs): {state}. This is a tooling fault, not a fault in the spec — re-run after restoring the script.` Create or modify no file. Otherwise hold that JSON object as the route report. If `stop` is not `null`, print `stop.message` and stop, creating or modifying no file.
+Run `dotnet run .agents/crave/scripts/spec/resolve_route.cs -- specs/ --current`. If the exit status is not `0`, or standard output has no line beginning `route-report: `, or the JSON after that prefix on the last such line does not parse, stop. Print `{command} could not run the route resolver (.agents/crave/scripts/spec/resolve_route.cs): {state}. This is a tooling fault, not a fault in the spec — re-run after restoring the script.` Create or modify no file. Otherwise hold that JSON object as the route report. If `stop` is not `null`, print `stop.message` and stop, creating or modifying no file.
 <!-- routing-text:route-instructions:end -->
 
 The active specification directory is the report's `spec`. Never read the approval marker files
@@ -242,7 +242,7 @@ prompt MUST include:
      the line as its arguments.
    - OpenCode: its `skill` tool, on skill `a-b` (for example `tdd-test-first`).
    - Codex: `$a-b` (for example `$tdd-test-first`).
-   - Any agent, if loading fails: read the skill's file directly (`.claude/commands/a/b.md`).
+   - Any agent, if loading fails: read the skill's file directly (`.claude/commands/<a>/<b>.md`).
 
 5. The cycle instructions, code-style rules, and hard constraints below — and, for a
    `CHARACTERISE` or `GENERATE` task, the matching **shape cycle** below, which takes precedence

@@ -1,12 +1,12 @@
 ---
-allowed-tools: Bash(dotnet run .claude/commands/spec/resolve_route.cs -- specs/:*), Bash(dotnet run .claude/commands/refactor/modules_measure.cs -- --root . --out :*), Bash(dotnet run .claude/commands/refactor/modules_api_diff.cs -- --out .work/modules/api-candidates.json :*), Bash(mkdir -p .work/modules), Bash(git status:*), Bash(git rev-parse:*), Bash(git merge-base:*), Bash(git diff:*), Bash(git log:*), Bash(git show:*), Bash(diff:*), Bash(grep:*), Bash(test:*), Bash(shasum:*), Bash(sha256sum:*), Bash(date:*), Bash(cat:*), Bash(ls:*), Read, Write, Edit, Grep, Glob, AskUserQuestion, Skill
+allowed-tools: Bash(dotnet run .agents/crave/scripts/spec/resolve_route.cs -- specs/:*), Bash(dotnet run .agents/crave/scripts/refactor/modules_measure.cs -- --root . --out :*), Bash(dotnet run .agents/crave/scripts/refactor/modules_api_diff.cs -- --out .work/modules/api-candidates.json :*), Bash(mkdir -p .work/modules), Bash(git status:*), Bash(git rev-parse:*), Bash(git merge-base:*), Bash(git diff:*), Bash(git log:*), Bash(git show:*), Bash(diff:*), Bash(grep:*), Bash(test:*), Bash(shasum:*), Bash(sha256sum:*), Bash(date:*), Bash(cat:*), Bash(ls:*), Read, Write, Edit, Grep, Glob, AskUserQuestion, Skill
 description: Re-measure a modules spec, compare it with its baseline and targets, flag module smells, run /refactor:smells and schedule follow-ups
 argument-hint: [base-ref | base..head | path...]
 ---
 
 # Modules Check
 
-`{command}` is `/refactor:modules-check`. When the resolver cannot run or prints no parseable route report, print `{command} could not run the route resolver (.claude/commands/spec/resolve_route.cs): {state}. This is a tooling fault, not a fault in the spec — re-run after restoring the script.` and create or modify no file.
+`{command}` is `/refactor:modules-check`. When the resolver cannot run or prints no parseable route report, print `{command} could not run the route resolver (.agents/crave/scripts/spec/resolve_route.cs): {state}. This is a tooling fault, not a fault in the spec — re-run after restoring the script.` and create or modify no file.
 
 The flow check:
 
@@ -20,7 +20,7 @@ The flow check:
 
 The check ladder. `{command}` is `/refactor:modules-check`. Check is a detour from the hand-off, so it carries its own resolver step and not the route instructions: it prints an invalid slip's violations before a tampered slip's message, the reverse of the precedence that `stop.message` gives. Apply these rungs in order. The first rung that fails prints its message and stops the command, and a stop at K1 to K7 creates or modifies no file.
 
-1. **K1.** Run `dotnet run .claude/commands/spec/resolve_route.cs -- specs/ --current`. When the exit status is not `0`, or standard output has no line beginning `route-report: `, or the JSON after that prefix on the last such line does not parse, print the resolver tooling-fault sentence at the head of this file, with `{state}` as the failure, and stop. Otherwise hold that JSON object as the route report.
+1. **K1.** Run `dotnet run .agents/crave/scripts/spec/resolve_route.cs -- specs/ --current`. When the exit status is not `0`, or standard output has no line beginning `route-report: `, or the JSON after that prefix on the last such line does not parse, print the resolver tooling-fault sentence at the head of this file, with `{state}` as the failure, and stop. Otherwise hold that JSON object as the route report.
 2. **K2.** When `stop` is not `null` and `stop.reason` begins `current-spec-`, print `stop.message`, which recommends `/spec:switch`, and stop.
 3. **K3.** When `valid` is `false`, print each `violations[].message`, in order, and stop. This comes before K4.
 4. **K4.** When `tampered.value` is `true`, print `stop.message`, the tamper case, and stop.
@@ -82,11 +82,11 @@ No step in P1 to P5 writes a file, edits a file under `src/` or `tests/`, or com
    2. Prepare `.work/modules/` by the two preparation steps of the measurement run block below: `mkdir -p .work/modules`, then, if `test -f .work/.gitignore` fails, write `.work/.gitignore` holding the single line `*`. An existing `.work/.gitignore` is left as it is.
    3. From the repository root, run the following, with `{dir}` as above, `{sha}` after `--base` the scope base from P3, `--head {sha}` given only when P3's scope head is a commit (a range) and omitted when it is the working tree, and one `--path {path}` for each pathspec P3's `src/` rule gave, and none when the scope has no paths:
 
-`dotnet run .claude/commands/refactor/modules_api_diff.cs -- --out .work/modules/api-candidates.json --baseline "specs/{dir}/baseline.json" --base {sha} [--head {sha}] [--path {path}]...`
+`dotnet run .agents/crave/scripts/refactor/modules_api_diff.cs -- --out .work/modules/api-candidates.json --baseline "specs/{dir}/baseline.json" --base {sha} [--head {sha}] [--path {path}]...`
 
    4. Map the outcome. Exit `0`, with or without candidates, writes `.work/modules/api-candidates.json`: verify that its `schema` is `refactor-modules-api-candidates` and its `schema_version` is `2`, hold it, and read it with Grep, one candidate at a time, at P9. Hold every line of the script's output that begins `modules-api-diff: warning `, because P9 lists each of them. Any other exit, a candidates file that does not parse, or a `schema` or `schema_version` other than those prints the following and stops, with `{outcome}` as below:
 
-`/refactor:modules-check could not run the API diff script (.claude/commands/refactor/modules_api_diff.cs): {outcome}. This is a tooling fault, not a fault in the tree — re-run after restoring the script, git or the .NET SDK.`
+`/refactor:modules-check could not run the API diff script (.agents/crave/scripts/refactor/modules_api_diff.cs): {outcome}. This is a tooling fault, not a fault in the tree — re-run after restoring the script, git or the .NET SDK.`
 
    5. `{outcome}` is `usage error` for `2`, `internal fault` for `70`, `candidates do not parse` for an unreadable file, `candidates are not schema version 2` for any other `schema` or `schema_version`, and `exited {n}` otherwise, including `127` for a missing `dotnet`. The script writes nothing on any of these, and a stop at P6 leaves the tracked tree unchanged. `--out` comes first and is the literal path above, so the command matches the allow-list entry.
 7. **P7. Measure the working tree into `after.json`.**
@@ -306,13 +306,13 @@ The measurement run:
 1. When `{out}` lies under `.work/modules/`, prepare the working directory before the script runs:
    1. `mkdir -p .work/modules`
    2. If `test -f .work/.gitignore` fails, write `.work/.gitignore` holding the single line `*`. An existing `.work/.gitignore` is left as it is.
-2. Run `dotnet run .claude/commands/refactor/modules_measure.cs -- --root . --out {out}` from the repository root.
+2. Run `dotnet run .agents/crave/scripts/refactor/modules_measure.cs -- --root . --out {out}` from the repository root.
 3. Map the outcome:
    - Exit `0`: read the record with Grep, one entry per line.
    - Exit `3`: print `No src modules found: ./src/*/*.csproj matched nothing.` and stop.
    - Any other exit, or a record that does not parse: print the following and stop, with `{command}` the command's name and `{outcome}` as below:
 
-`{command} could not run the measurement script (.claude/commands/refactor/modules_measure.cs): {outcome}. This is a tooling fault, not a fault in the tree — re-run after restoring the script or the .NET SDK.`
+`{command} could not run the measurement script (.agents/crave/scripts/refactor/modules_measure.cs): {outcome}. This is a tooling fault, not a fault in the tree — re-run after restoring the script or the .NET SDK.`
 
 4. `{outcome}` is `usage error` for `2`, `internal fault` for `70`, `record does not parse` for an unreadable record, and `exited {n}` otherwise, including `127` for a missing `dotnet`.
 5. Every `{out}` is a literal relative path, so the command text matches the allow-list entry with no variable to expand.

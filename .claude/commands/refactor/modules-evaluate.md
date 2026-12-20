@@ -1,5 +1,5 @@
 ---
-allowed-tools: Bash(dotnet run .claude/commands/spec/resolve_route.cs -- specs/:*), Bash(dotnet run .claude/commands/refactor/modules_measure.cs -- --root . --out :*), Bash(git status:*), Bash(git rev-parse:*), Bash(grep:*), Bash(test:*), Bash(shasum:*), Bash(sha256sum:*), Read, Write, Grep, Glob, Agent, AskUserQuestion
+allowed-tools: Bash(dotnet run .agents/crave/scripts/spec/resolve_route.cs -- specs/:*), Bash(dotnet run .agents/crave/scripts/refactor/modules_measure.cs -- --root . --out :*), Bash(git status:*), Bash(git rev-parse:*), Bash(grep:*), Bash(test:*), Bash(shasum:*), Bash(sha256sum:*), Read, Write, Grep, Glob, Agent, AskUserQuestion
 description: Evaluate a modules refactoring candidate and write its evaluation document
 ---
 
@@ -8,7 +8,7 @@ description: Evaluate a modules refactoring candidate and write its evaluation d
 Resolve the route first. `{command}` is `/refactor:modules-evaluate`.
 
 <!-- routing-text:route-instructions:begin -->
-Run `dotnet run .claude/commands/spec/resolve_route.cs -- specs/ --current`. If the exit status is not `0`, or standard output has no line beginning `route-report: `, or the JSON after that prefix on the last such line does not parse, stop. Print `{command} could not run the route resolver (.claude/commands/spec/resolve_route.cs): {state}. This is a tooling fault, not a fault in the spec — re-run after restoring the script.` Create or modify no file. Otherwise hold that JSON object as the route report. If `stop` is not `null`, print `stop.message` and stop, creating or modifying no file.
+Run `dotnet run .agents/crave/scripts/spec/resolve_route.cs -- specs/ --current`. If the exit status is not `0`, or standard output has no line beginning `route-report: `, or the JSON after that prefix on the last such line does not parse, stop. Print `{command} could not run the route resolver (.agents/crave/scripts/spec/resolve_route.cs): {state}. This is a tooling fault, not a fault in the spec — re-run after restoring the script.` Create or modify no file. Otherwise hold that JSON object as the route report. If `stop` is not `null`, print `stop.message` and stop, creating or modifying no file.
 <!-- routing-text:route-instructions:end -->
 
 The flow check:
@@ -168,13 +168,13 @@ The measurement run:
 1. When `{out}` lies under `.work/modules/`, prepare the working directory before the script runs:
    1. `mkdir -p .work/modules`
    2. If `test -f .work/.gitignore` fails, write `.work/.gitignore` holding the single line `*`. An existing `.work/.gitignore` is left as it is.
-2. Run `dotnet run .claude/commands/refactor/modules_measure.cs -- --root . --out {out}` from the repository root.
+2. Run `dotnet run .agents/crave/scripts/refactor/modules_measure.cs -- --root . --out {out}` from the repository root.
 3. Map the outcome:
    - Exit `0`: read the record with Grep, one entry per line.
    - Exit `3`: print `No src modules found: ./src/*/*.csproj matched nothing.` and stop.
    - Any other exit, or a record that does not parse: print the following and stop, with `{command}` the command's name and `{outcome}` as below:
 
-`{command} could not run the measurement script (.claude/commands/refactor/modules_measure.cs): {outcome}. This is a tooling fault, not a fault in the tree — re-run after restoring the script or the .NET SDK.`
+`{command} could not run the measurement script (.agents/crave/scripts/refactor/modules_measure.cs): {outcome}. This is a tooling fault, not a fault in the tree — re-run after restoring the script or the .NET SDK.`
 
 4. `{outcome}` is `usage error` for `2`, `internal fault` for `70`, `record does not parse` for an unreadable record, and `exited {n}` otherwise, including `127` for a missing `dotnet`.
 5. Every `{out}` is a literal relative path, so the command text matches the allow-list entry with no variable to expand.
@@ -183,7 +183,7 @@ The measurement run:
 The closing instructions:
 
 <!-- routing-text:closing-instructions:begin -->
-After your last write, run `dotnet run .claude/commands/spec/resolve_route.cs -- specs/ --current` again, and apply the same test for a tooling fault as above. If it passes, print the next-step line, built from `next` in this second report. If it fails, print the tooling-fault message in place of the next-step line. Undo no write.
+After your last write, run `dotnet run .agents/crave/scripts/spec/resolve_route.cs -- specs/ --current` again, and apply the same test for a tooling fault as above. If it passes, print the next-step line, built from `next` in this second report. If it fails, print the tooling-fault message in place of the next-step line. Undo no write.
 <!-- routing-text:closing-instructions:end -->
 
 The evaluation forms:

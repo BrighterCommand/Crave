@@ -66,7 +66,7 @@ This is a one-time check at the start of the command.
 Resolve the route first, before reading anything else. `{command}` is `/spec:implement`.
 
 <!-- routing-text:route-instructions:begin -->
-Run `dotnet run .claude/commands/spec/resolve_route.cs -- specs/ --current`. If the exit status is not `0`, or standard output has no line beginning `route-report: `, or the JSON after that prefix on the last such line does not parse, stop. Print `{command} could not run the route resolver (.claude/commands/spec/resolve_route.cs): {state}. This is a tooling fault, not a fault in the spec — re-run after restoring the script.` Create or modify no file. Otherwise hold that JSON object as the route report. If `stop` is not `null`, print `stop.message` and stop, creating or modifying no file.
+Run `dotnet run .agents/crave/scripts/spec/resolve_route.cs -- specs/ --current`. If the exit status is not `0`, or standard output has no line beginning `route-report: `, or the JSON after that prefix on the last such line does not parse, stop. Print `{command} could not run the route resolver (.agents/crave/scripts/spec/resolve_route.cs): {state}. This is a tooling fault, not a fault in the spec — re-run after restoring the script.` Create or modify no file. Otherwise hold that JSON object as the route report. If `stop` is not `null`, print `stop.message` and stop, creating or modifying no file.
 <!-- routing-text:route-instructions:end -->
 
 The active specification directory is the report's `spec`. Never read the approval marker files
@@ -141,7 +141,7 @@ follow it for this task:
   the line as its arguments.
 - OpenCode: its `skill` tool, on skill `a-b` (for example `tdd-test-first`).
 - Codex: `$a-b` (for example `$tdd-test-first`).
-- Any agent, if loading fails: read the skill's file directly (`.claude/commands/a/b.md`).
+- Any agent, if loading fails: read the skill's file directly (`.claude/commands/<a>/<b>.md`).
 
 Never skip this step because the cycle below looks familiar: the skill holds rules this command
 does not repeat. You invoke it from `/spec:implement`, so the gear resolved in Step 1a decides
@@ -284,7 +284,7 @@ for the routine case, not a gag order.
      to every comment the task added: nothing inside method bodies beyond `//Arrange` `//Act`
      `//Assert`; no task, spec, PR or issue references ("Task 3.2", "#4207"); no RED/GREEN or
      "previously" history; no XML docs on non-public members.
-   - `dotnet run .claude/commands/refactor/comment_census.cs -- HEAD` sizes them; a non-zero `refs`
+   - `dotnet run .agents/crave/scripts/refactor/comment_census.cs -- HEAD` sizes them; a non-zero `refs`
      column means a reference crept in.
    - A comment that labels a block or explains a literal becomes an extraction or a named constant
      here, in REFACTOR, with the tests still green.
@@ -360,7 +360,7 @@ terminal while you were working, and a downshift must take effect at the very ne
   the same `tasks.md`, with a run bound, a kill-switch and per-task sub-agents.
 
 **In either gear, when no unchecked tasks remain**, size the comments the whole branch added before
-handing back — `dotnet run .claude/commands/refactor/comment_census.cs -- $(git merge-base HEAD master)`
+handing back — `dotnet run .agents/crave/scripts/refactor/comment_census.cs -- $(git merge-base HEAD master)`
 — and, if the `refs` column is non-zero or comments sit in method bodies, recommend
 `/refactor:tidy-comments` (no arguments) before the PR. Report it; do not run it on the user's behalf.
 

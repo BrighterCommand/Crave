@@ -195,7 +195,7 @@ This runs the `design` approval sub-flow, whose `/adr:accept` updates the Status
 
 ## Approval sub-flow commands
 
-The `design` row of `.claude/flows/approvals.md` names four commands, which `/spec:approve` runs in order when it approves a `design` step. Each takes the spec directory, the step's kind and the step's artefacts, and has `## Arguments`, `## Questions` and `## Actions` sections.
+The `design` row of `.agents/crave/flows/approvals.md` names four commands, which `/spec:approve` runs in order when it approves a `design` step. Each takes the spec directory, the step's kind and the step's artefacts, and has `## Arguments`, `## Questions` and `## Actions` sections.
 
 - **`/adr:accept`** — checks each selected ADR's frontmatter in its Questions pass, then sets its status to `Accepted` through `write_adr_metadata` in its Actions pass and prints `approved-artefacts:`.
 - **`/adr:retire-superseded`** — asks, only when the answer is not obvious, whether an approved ADR supersedes or deprecates an earlier one, then retires the targets through `write_adr_metadata`.

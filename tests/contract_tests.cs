@@ -7,7 +7,7 @@ using System.Text.RegularExpressions;
 //
 // Run from the repository root: dotnet run tests/contract_tests.cs
 
-const string Library = ".claude";
+string[] library = [".claude", ".agents/crave"];
 const string Stubs = "contract/agent_instructions";
 const string StubNote = "> **Stub from Crave.**";
 
@@ -19,9 +19,9 @@ string[] projectOnly = [];
 // project's check enforces them there; here, every stub must have the headings listed for it.
 const string RequiredHeadings = "contract/required_headings.txt";
 
-if (!Directory.Exists(Stubs) || !Directory.Exists(Library) || !File.Exists(RequiredHeadings))
+if (!Directory.Exists(Stubs) || !library.All(Directory.Exists) || !File.Exists(RequiredHeadings))
 {
-    Console.WriteLine($"FAIL setup: {Stubs}, {Library} or {RequiredHeadings} not found; run from the repository root");
+    Console.WriteLine($"FAIL setup: {Stubs}, {string.Join(", ", library)} or {RequiredHeadings} not found; run from the repository root");
     return 1;
 }
 
@@ -35,7 +35,7 @@ var citedHeadings = File.ReadAllLines(RequiredHeadings)
 var failures = new List<string>();
 var stubs = Directory.GetFiles(Stubs, "*.md").Select(Path.GetFileName).ToHashSet(StringComparer.Ordinal)!;
 
-var referenced = Directory.EnumerateFiles(Library, "*", SearchOption.AllDirectories)
+var referenced = library.SelectMany(root => Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
     .Where(path => path.EndsWith(".md", StringComparison.Ordinal) || path.EndsWith(".cs", StringComparison.Ordinal))
     .SelectMany(path => Regex.Matches(File.ReadAllText(path), @"\.agent_instructions/([a-z_]+\.md)")
         .Select(match => (File: match.Groups[1].Value, From: path)))

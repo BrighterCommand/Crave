@@ -42,8 +42,10 @@ jobs:
         run: dotnet run tests/crave_tests.cs
       - name: The .agent_instructions contract
         run: dotnet run tests/contract_tests.cs
+      - name: Every path the library names exists
+        run: dotnet run tests/references_tests.cs
       - name: ADR tag check (self-contained)
-        run: dotnet run .claude/commands/adr/adr_tags_tests.cs
+        run: dotnet run .agents/crave/scripts/adr/adr_tags_tests.cs
 
   install-brighter:
     # Upgrades a Brighter that already has a lock to this Crave: install must not need --force,
@@ -106,13 +108,13 @@ jobs:
       fail-fast: false
       matrix:
         test:
-          - .claude/commands/refactor/comment_census_tests.cs
-          - .claude/commands/refactor/comment_only_check_tests.cs
-          - .claude/commands/refactor/modules_api_diff_tests.cs
-          - .claude/commands/refactor/modules_measure_tests.cs
-          - .claude/commands/spec/resolve_route_tests.cs
-          - .claude/commands/spec/show_me_facts_tests.cs
-          - .claude/commands/spec/spec_text_tests.cs
+          - .agents/crave/scripts/refactor/comment_census_tests.cs
+          - .agents/crave/scripts/refactor/comment_only_check_tests.cs
+          - .agents/crave/scripts/refactor/modules_api_diff_tests.cs
+          - .agents/crave/scripts/refactor/modules_measure_tests.cs
+          - .agents/crave/scripts/spec/resolve_route_tests.cs
+          - .agents/crave/scripts/spec/show_me_facts_tests.cs
+          - .agents/crave/scripts/spec/spec_text_tests.cs
     steps:
       - uses: actions/checkout@v7
         with:
