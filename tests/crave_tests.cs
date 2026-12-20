@@ -353,6 +353,72 @@ Row("a real edit to a CRLF text file is still an edit", t =>
     t.ExitCode(t.Run("check", "--target", target), Drift);
 });
 
+Row("install creates a missing contract file from its stub and leaves it out of the lock", t =>
+{
+    var source = t.Source(new()
+    {
+        [".claude/commands/spec/new.md"] = "new\n",
+        ["contract/agent_instructions/testing.md"] = "# Testing stub\n",
+        ["contract/agent_instructions/code_style.md"] = "# Code style stub\n",
+        ["contract/README.md"] = "about the contract\n",
+    });
+    var target = t.Target();
+
+    var run = t.Install(source, target);
+
+    t.ExitCode(run, Ok);
+    t.FileEquals(target, ".agent_instructions/testing.md", "# Testing stub\n");
+    t.FileEquals(target, ".agent_instructions/code_style.md", "# Code style stub\n");
+    t.OutputContains(run, ".agent_instructions/testing.md");
+    t.Missing(target, ".agent_instructions/README.md");
+    t.Missing(target, "contract/README.md");
+    t.Equal("lock file count", (t.Lock(target)?["files"] as JsonObject)?.Count, 1);
+    t.ExitCode(t.Run("check", "--target", target), Ok);
+});
+
+Row("install never touches an existing contract file, even with --force", t =>
+{
+    var source = t.Source(new() { ["contract/agent_instructions/testing.md"] = "# Testing stub\n" });
+    var target = t.Target(new() { [".agent_instructions/testing.md"] = "the project's own rules\n" });
+    t.ExitCode(t.Install(source, target), Ok);
+    source.Commit(new() { ["contract/agent_instructions/testing.md"] = "# Testing stub, v2\n" });
+
+    var run = t.Install(source, target, "--force");
+
+    t.ExitCode(run, Ok);
+    t.FileEquals(target, ".agent_instructions/testing.md", "the project's own rules\n");
+    t.Equal("lock entry", t.Lock(target)?["files"]?[".agent_instructions/testing.md"], null);
+});
+
+Row("a project's edits to a created stub survive a re-install", t =>
+{
+    var source = t.Source(new() { ["contract/agent_instructions/testing.md"] = "# Testing stub\n" });
+    var target = t.Target();
+    t.ExitCode(t.Install(source, target), Ok);
+    File.WriteAllText(Path.Combine(target, ".agent_instructions/testing.md"), "filled in\n");
+
+    var run = t.Install(source, target);
+
+    t.ExitCode(run, Ok);
+    t.FileEquals(target, ".agent_instructions/testing.md", "filled in\n");
+    t.ExitCode(t.Run("check", "--target", target), Ok);
+});
+
+Row("an install refused for a conflict creates no contract file", t =>
+{
+    var source = t.Source(new()
+    {
+        [".claude/commands/spec/new.md"] = "crave\n",
+        ["contract/agent_instructions/testing.md"] = "# Testing stub\n",
+    });
+    var target = t.Target(new() { [".claude/commands/spec/new.md"] = "local\n" });
+
+    var run = t.Install(source, target);
+
+    t.ExitCode(run, Drift);
+    t.Missing(target, ".agent_instructions/testing.md");
+});
+
 Row("check passes on an untouched install", t =>
 {
     var source = t.Source(new() { [".claude/commands/spec/new.md"] = "new\n" });

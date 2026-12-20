@@ -22,12 +22,19 @@ using System.Text.Json.Nodes;
 // When Crave stops shipping such a file, install keeps it in the target and drops it from the lock,
 // even if the project edited it: it is the project's file now.
 //
+// contract/agent_instructions/, in Crave's root, holds a stub for each file of the
+// .agent_instructions contract (see contract/README.md). install creates any contract file the
+// target lacks from its stub and never touches one that exists, even with --force. Contract files
+// are the project's, so they are never in the lock and check ignores them.
+//
 // Exit codes: 0 ok, 1 drift or conflict, 2 usage error.
 
 const int Ok = 0;
 const int Drift = 1;
 const int Usage = 2;
 const string LockFileName = ".crave.lock";
+const string ContractStubs = "contract/agent_instructions";
+const string ContractTarget = ".agent_instructions";
 
 string[] managedDirectories = [".claude/commands", ".claude/flows", ".claude/test-fixtures"];
 string[] supportedAgents = ["claude"];
@@ -62,6 +69,10 @@ int Install(Options options)
     var wanted = Git.ReadTree(source, "HEAD", managedDirectories);
     var previous = LockFile.Read(options.Target);
     var released = Git.ReadReleased(source, "HEAD");
+    var stubs = Git.ReadTree(source, "HEAD", [ContractStubs])
+        .Select(pair => (Path: ContractTarget + pair.Key[ContractStubs.Length..], Content: pair.Value))
+        .Where(stub => !File.Exists(Path.Combine(options.Target, stub.Path)))
+        .ToList();
 
     var plan = new List<Change>();
     foreach (var (path, content) in wanted)
@@ -130,6 +141,12 @@ int Install(Options options)
         }
     }
 
+    foreach (var stub in stubs)
+    {
+        WriteFile(options.Target, stub.Path, stub.Content);
+        Console.WriteLine($"+ {stub.Path} (contract stub: the project's to fill in; never overwritten)");
+    }
+
     var files = wanted.ToDictionary(pair => pair.Key, pair => ContentHash(pair.Value), StringComparer.Ordinal);
     LockFile.Write(options.Target, new LockFile(commit, options.Agents, files));
 
@@ -138,7 +155,8 @@ int Install(Options options)
         $"crave: installed {commit[..12]} into {options.Target}: {Count(ChangeKind.Add)} added, " +
         $"{Count(ChangeKind.Update) + (options.Force ? conflicts.Count(c => c.Content is not null) : 0)} updated, " +
         $"{Count(ChangeKind.Remove) + (options.Force ? conflicts.Count(c => c.Content is null) : 0)} removed, " +
-        $"{Count(ChangeKind.Unchanged)} unchanged, {Count(ChangeKind.Release)} released.");
+        $"{Count(ChangeKind.Unchanged)} unchanged, {Count(ChangeKind.Release)} released, " +
+        $"{stubs.Count} contract stub(s) created.");
     return Ok;
 }
 
