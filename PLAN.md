@@ -158,11 +158,14 @@ and `../Darker`. Read them by relative path; edit them only in the install phase
       Rehearsed on a Brighter clone with `core.autocrlf=true` (828 CRLF files): every file was
       adopted, only `.crave.lock` is new, and `check` passes. CI runs the installer tests and the
       Brighter install on `windows-latest` as well.
-- [~] Install into Brighter. Pass: zero diff apart from `.crave.lock`.
+- [X] Install into Brighter. Pass: zero diff apart from `.crave.lock`.
       *Rehearsed:* on a fresh clone of Brighter `master` (`45b5c0597`) all 858 files were adopted
       unchanged, only `.crave.lock` is new, and `check` passes. CI repeats this in the
-      `install-brighter` job. Still to do: the real install into Brighter, which commits
-      `.crave.lock` there after the freeze.
+      `install-brighter` job, on Linux and on Windows with CRLF.
+      *Installed (2026-12-20):* Brighter branch `crave/install` (`df843820d`, local, not pushed) is
+      off `master` and adds only `.crave.lock`, from Crave `ff2c3ef`. If Crave's PRs are
+      squash-merged, that commit will not be on Crave's `main`, so re-run the install from `main`
+      before pushing. Only the lock's commit line will change.
 
 ## Phase 2 — Make the library generic
 
