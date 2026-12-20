@@ -130,16 +130,18 @@ and `../Darker`. Read them by relative path; edit them only in the install phase
       `` `/tdd:test-first …` `` (Brighter's specs use it 549 times), and that the command file
       exists. It lives outside `.claude/` so it is never installed. It was checked against three
       breakages: a renamed command, lost backticks and a deleted command file.
-- [~] CI in Crave runs the script tests (`dotnet run …_tests.cs`).
+- [X] CI in Crave runs the script tests (`dotnet run …_tests.cs`).
       *Written:* `.github/workflows/script-tests.yml`. Five of the seven script tests read Brighter's
       own files (`src/`, `specs/`, product ADRs, `.gitignore`) or pinned commits in its history.
       So CI checks out Brighter at `BRIGHTER_REF` (`45b5c0597`) and copies Crave's tooling over
       it; locally that copy changes no file. Only `comment_census` and `comment_only_check` run
       standalone. Phase 2 should make the rest self-contained with fixtures.
-      *Known failure, which predates Crave:* `show_me_facts_tests` fails 4 assertions in Brighter
-      too. It expects `git diff 6145913a0..91d549be6 -- src/` to be 303,715 bytes; Apple git 2.50
-      gives 303,867 with every rename, line-ending and diff-algorithm option tried. Still to do:
-      see what the Linux runner gives, then fix the expectation in Crave.
+      *CI result (PR #1):* all eight jobs pass on `ubuntu-latest`.
+      *macOS only:* `show_me_facts_tests` fails 4 pinned-diff assertions under Apple git 2.50
+      (303,867 bytes, against the 303,715 that Linux git gives). This is also true in Brighter.
+      Rename, line-ending, diff-algorithm, attribute and text-conversion settings all leave it
+      unchanged, so it is the git build, and the expectation stays as it is. Treat CI as the
+      reference.
 - [ ] Installer: copy files, write `.crave.lock`, detect local edits.
 - [ ] Install into Brighter. Pass: zero diff apart from `.crave.lock`.
 
