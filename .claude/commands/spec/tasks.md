@@ -99,7 +99,7 @@ prompt MUST include:
 ```markdown
 - [ ] **TEST + IMPLEMENT: Rejection with no channels configured acknowledges message**
   - **USE COMMAND**: `/tdd:test-first when rejecting message with no channels configured should acknowledge and log`
-  - Test location: "tests/Paramore.Brighter.Kafka.Tests/MessagingGateway/Reactor"
+  - Test location: "tests/Acme.Shop.Orders.Tests/MessagingGateway/Reactor"
   - Test file: `When_rejecting_message_with_no_channels_configured_should_acknowledge_and_log.cs`
   - Test should verify:
     - Consumer created without DLQ or invalid message routing keys
@@ -108,7 +108,7 @@ prompt MUST include:
     - Warning logged
   - **⛔ APPROVAL GATE — STOP HERE and WAIT FOR USER APPROVAL in IDE before implementing** *(fires in the `review-before` gear, which is the default)*
   - Implementation should:
-    - In KafkaMessageConsumer.Reject() check if both producers are null
+    - In OrderMessageConsumer.Reject() check if both producers are null
     - Log warning via NoChannelsConfiguredForRejection
     - Acknowledge message anyway to prevent reprocessing
     - Return true

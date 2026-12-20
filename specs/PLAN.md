@@ -312,6 +312,12 @@ and `../Darker`. Read them by relative path; edit them only in the install phase
       (3) Brighter-flavoured examples and wording (Kafka DLQ specs, `KafkaConsumer`, "for the Brighter
       project", the Paramore worked examples in the `modules` template blocks) become neutral,
       by script, keeping `spec_text_tests`' copies in step.
+      *(3) done:* one replacement table, applied by script to every `.md` under
+      `.claude/commands` and `.claude/flows`, so the copied template blocks stay identical: the
+      `Paramore.Brighter` prefix becomes `Acme.Shop` (with `ShopTargetFrameworks` and `Shop.snk`),
+      the Kafka dead-letter-queue example becomes an order dead-letter queue (`OrderConsumer`,
+      `specs/0001-order-dead-letter-queue/`), "Brighter's X" becomes "the project's X", and the ADR
+      default author comes from `adr_frontmatter.md`. The scripts' own tests still read Brighter.
       *(1) done:* the skills cite the contract instead. `spec/review.md` checks TDD compliance,
       doubles and integration tests against `testing.md`'s Crave sections, conventions against
       `code_style.md` and `documentation.md`, and backend parity against `testing.md` §

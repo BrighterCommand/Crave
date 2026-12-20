@@ -40,7 +40,7 @@ Resolve the scope from the arguments:
 | a git ref (e.g. `HEAD~3`) | `git diff <ref>` |
 | a range `<base>..<head>` | `git diff <base>..<head>` — work already committed or merged |
 | one or more paths | The changes to those paths on the current branch; if they have no changes, **every** comment in those files |
-| a ref or range, then paths (e.g. `abc123^1..abc123 src/Paramore.Brighter.Foo`) | The ref or range, limited to those paths. This is how a slice is named (see step 3 below) |
+| a ref or range, then paths (e.g. `abc123^1..abc123 src/Acme.Shop.Foo`) | The ref or range, limited to those paths. This is how a slice is named (see step 3 below) |
 
 Then:
 
@@ -212,7 +212,7 @@ Show the plan grouped by file, then a count by action:
 ```
 ## Comment tidy for <scope>
 
-### src/Paramore.Brighter/Foo.cs
+### src/Acme.Shop/Foo.cs
 - L42-46 **Delete** — narrates the history of the fix (substance is in ADR 0057)
 - L71    **Strip reference** — "(Spec 0027, #2541)"
 - L88-90 **Extract** — "validate the header" labels L91-104 → `private bool HasValidHeader(Message)`

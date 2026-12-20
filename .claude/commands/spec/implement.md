@@ -407,7 +407,7 @@ Asking: Should I proceed to make this test pass?
 User: Yes, proceed
 
 🟢 GREEN Phase:
-Adding SendToDeadLetterQueue method to KafkaMessageConsumer
+Adding SendToDeadLetterQueue method to OrderMessageConsumer
 [Shows implementation]
 Test now passes ✓
 All tests pass ✓
