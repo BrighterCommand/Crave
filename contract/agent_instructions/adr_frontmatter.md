@@ -1,23 +1,29 @@
 # ADR Frontmatter Conventions
 
 > **Stub from Crave.** This file is part of the `.agent_instructions` contract: Crave's skills
-> read it for this project's own rules. Crave created it because the project had none, and never
-> overwrites it. Unlike the other stubs, most of this one is already filled in, because Crave's ADR
-> skills and index generator depend on the schema below. Fill in the tag taxonomy and the default
-> author, then delete this note. Keep the headings: skills cite them by name.
+> read it for this project's own rules. Crave created it because the project had none. Most of it
+> is Crave's, between `crave:begin` and `crave:end` markers, because Crave's ADR skills and index
+> generator depend on it: Crave updates that text on install, and the project check fails if it is
+> edited. Fill in the default author and the tag list, which are the project's, then delete this
+> note. Keep the headings: skills cite them by name.
 
+<!-- crave:begin about -->
 This document defines the YAML frontmatter that every Architecture Decision Record (ADR) in
 `docs/adr/` carries. It is the source of truth for the `read_adr_metadata` and
 `write_adr_metadata` skills, for `/spec:design` and `/adr`, and for the generated index.
+<!-- crave:end about -->
 
 ## Why frontmatter
 
+<!-- crave:begin why -->
 Agents (and people) need to find prior ADRs relevant to a new design without reading every ADR in
 full. A small, structured metadata block at the top of each ADR lets a reader scan `title`,
 `summary` and `tags` cheaply and decide which ADRs are worth opening.
+<!-- crave:end why -->
 
 ## Schema
 
+<!-- crave:begin schema -->
 Frontmatter is a YAML block delimited by `---` fences, placed at the very top of the file, before
 the `# N. Title` heading:
 
@@ -40,9 +46,11 @@ tags:
 Date: 2026-01-15
 ...
 ```
+<!-- crave:end schema -->
 
 ## Field reference
 
+<!-- crave:begin field-reference -->
 | Field     | Required | Type            | Notes |
 |-----------|----------|-----------------|-------|
 | `id`      | yes      | string          | **Stable identity = the filename stem** (name without `.md`), e.g. `0007-retry-failed-requests`. This is the unique key; see *Identity and numbering* below. |
@@ -52,12 +60,14 @@ Date: 2026-01-15
 | `created` | yes      | date (ISO 8601) | `YYYY-MM-DD`. For existing ADRs use the body `Date:` line. |
 | `summary` | yes      | string (quoted) | One or two sentences saying *what was decided*, not just the topic. An agent reads this to decide whether to open the full ADR. |
 | `tags`    | yes      | list of strings | 1–4 topic tags drawn from the controlled vocabulary below. |
+<!-- crave:end field-reference -->
 
 **Default author:** *which name should an ADR with no recorded author carry (for example "Project
 Team")?*
 
 ## Identity and numbering
 
+<!-- crave:begin identity -->
 The ADR **number is an ordering hint, not an identity.** Each branch picks `max+1` without locking,
 so parallel branches can collide. Do **not** renumber: inbound references make renumbering costly.
 
@@ -67,9 +77,11 @@ so parallel branches can collide. Do **not** renumber: inbound references make r
 
 When you refer to an ADR in prose or in `Related ADRs`, prefer the filename stem over the bare
 number where ambiguity is possible.
+<!-- crave:end identity -->
 
 ## Status
 
+<!-- crave:begin status -->
 Canonical values (Nygard's vocabulary):
 
 - **Proposed**: drafted, not yet approved. New ADRs start here (set by `/spec:design` or `/adr`).
@@ -82,12 +94,15 @@ Canonical values (Nygard's vocabulary):
 `read_adr_metadata` skips `Deprecated` and `Superseded` ADRs by default when surfacing prior art.
 A later ADR that supersedes only a *section* of an older one leaves the older one `Accepted`; say so
 in prose instead.
+<!-- crave:end status -->
 
 ## Tag taxonomy (controlled vocabulary)
 
+<!-- crave:begin tag-rules -->
 Tags are lowercase kebab-case, quoted, 1–4 per ADR, drawn from this controlled list. Prefer the
 most specific tags that apply. If no tag fits, propose an addition to this list rather than
 inventing an ad-hoc tag.
+<!-- crave:end tag-rules -->
 
 *Which topics do this project's decisions fall into? List the tags in groups, for example:*
 
@@ -102,14 +117,17 @@ inventing an ad-hoc tag.
 
 ## Skills
 
+<!-- crave:begin skills -->
 - **`read_adr_metadata`** extracts frontmatter blocks cheaply and returns matching ADRs (`id`,
   `title`, `summary` and path), filtered by tag and status. `/spec:design` uses it to find prior
   art before drafting a new ADR.
 - **`write_adr_metadata`** adds or updates a file's frontmatter and enforces the status rules (new
   is `Proposed`; supersession sets the old ADR to `Superseded`). It is idempotent.
+<!-- crave:end skills -->
 
 ## Derived index
 
+<!-- crave:begin derived-index -->
 `docs/adr/index.md` is a table generated *from* the frontmatter (id, title, status, tags,
 summary). It is a derived cache: never hand-edit it. The generated file carries a `DO NOT EDIT`
 banner. `/adr` and `/spec:approve` regenerate it through `/adr:regenerate-index`; by hand, run:
@@ -120,3 +138,4 @@ awk -f .claude/commands/adr/generate_adr_index.awk docs/adr/[0-9]*.md > docs/adr
 
 The generator reads only the frontmatter block of each ADR, keys rows off `id`, and orders by
 filename. Rerunning it with no ADR changes produces no diff.
+<!-- crave:end derived-index -->
