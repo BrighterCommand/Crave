@@ -132,6 +132,21 @@ Otherwise, suggest the next logical task to work on.
 
 ### Step 4: TDD Implementation Cycle
 
+#### Load the task's command first
+
+If the task has a `` **USE COMMAND**: `/a:b …` `` line, load that skill **before anything else** and
+follow it for this task:
+
+- Claude Code: the Skill tool, with skill `a:b` (for example `tdd:test-first`) and the rest of
+  the line as its arguments.
+- OpenCode: its `skill` tool, on skill `a-b` (for example `tdd-test-first`).
+- Codex: `$a-b` (for example `$tdd-test-first`).
+- Any agent, if loading fails: read the skill's file directly (`.claude/commands/a/b.md`).
+
+Never skip this step because the cycle below looks familiar: the skill holds rules this command
+does not repeat. You invoke it from `/spec:implement`, so the gear resolved in Step 1a decides
+whether its approval gate fires.
+
 For each task, follow this strict workflow:
 
 #### 🔴 RED: Write a Failing Test

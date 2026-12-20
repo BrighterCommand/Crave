@@ -232,11 +232,22 @@ prompt MUST include:
 3. The **verify command(s)** to use. If the task text states its own commands (a `GENERATE` task
    does), pass those. Otherwise `tasks.md` tasks name a test location and test file(s) but not a
    filter command — derive **one per test file the task names** and state them explicitly, from
-   the command `.agent_instructions/build_and_development.md` § *Running Tests* gives for running one test, applied to the test project from the task's test location and the test method name.
-4. The cycle instructions, code-style rules, and hard constraints below — and, for a
+   the command `.agent_instructions/build_and_development.md` § *Running Tests* gives for running
+   one test, applied to the test project from the task's test location and the test method name.
+4. If the task has a `` **USE COMMAND**: `/a:b …` `` line, an instruction to **load that skill before
+   anything else** and follow it, invoked from `/spec:ralph-implement` and so in `review-after`.
+   Render it for the agent that runs the sub-agent:
+
+   - Claude Code: the Skill tool, with skill `a:b` (for example `tdd:test-first`) and the rest of
+     the line as its arguments.
+   - OpenCode: its `skill` tool, on skill `a-b` (for example `tdd-test-first`).
+   - Codex: `$a-b` (for example `$tdd-test-first`).
+   - Any agent, if loading fails: read the skill's file directly (`.claude/commands/a/b.md`).
+
+5. The cycle instructions, code-style rules, and hard constraints below — and, for a
    `CHARACTERISE` or `GENERATE` task, the matching **shape cycle** below, which takes precedence
    over the plain RED rules where they differ.
-5. The required return format below.
+6. The required return format below.
 
 The sub-agent runs unattended — it has full tool access (Read, Write, Edit, Glob, Grep,
 Bash) and DOES write the test and implementation source files. It just must not commit,
