@@ -42,10 +42,14 @@ install into a Brighter checkout and run them from its root, which is what CI do
 (`.github/workflows/script-tests.yml`). Locally, use a throwaway clone:
 
 ```bash
-git clone --shared --no-checkout ../Brighter <scratch> && git -C <scratch> checkout --detach origin/master
+git clone --shared --no-checkout ../Brighter <scratch>
+git -C <scratch> fetch -q https://github.com/BrighterCommand/Brighter master && git -C <scratch> checkout -q --detach FETCH_HEAD
 dotnet run crave.cs -- install --target <scratch> --force
 (cd <scratch> && dotnet run .claude/commands/spec/spec_text_tests.cs)
 ```
+
+Fetch `master` from GitHub as shown: in the clone, `origin/master` is `../Brighter`'s local
+`master`, which may be stale.
 
 `show_me_facts_tests` fails four pinned-diff assertions under Apple's git and passes on Linux.
 Treat CI as the reference.
