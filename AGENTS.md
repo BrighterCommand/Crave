@@ -16,6 +16,7 @@ Claude Code, OpenCode and Codex.
 |---|---|
 | `.claude/commands/`, `.claude/flows/`, `.claude/test-fixtures/` | The library: what `crave install` copies into projects. Scripts and their tests live beside the commands (`*.cs`, `*_tests.cs`). |
 | `docs/adr/` | ADRs about the tooling, moved from Brighter with their numbers kept. |
+| `.claude/skills/` | Crave's own tools, such as `crave-adopt`. Claude Code loads them in Crave; the installer never copies them. |
 | `.agents/crave/check.cs` | The project check. Installed into each project, it checks files, Crave sections and the contract against `.crave.lock`; `crave check` runs Crave's copy. |
 | `contract/` | The `.agent_instructions` contract: a stub per file (`contract/agent_instructions/`), what each must answer (`contract/README.md`) and the headings skills cite (`required_headings.txt`). The installer creates missing files and never overwrites them, apart from Crave sections. |
 | `crave.cs` | The installer (`install`, `check`). |
