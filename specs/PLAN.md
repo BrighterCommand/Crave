@@ -282,8 +282,14 @@ and `../Darker`. Read them by relative path; edit them only in the install phase
             that install and then check would fail if the two disagreed. Rehearsed: Brighter
             `master` passes from its own root; Darker fails, because its `documentation.md` has
             no *Comments in Code* section (Phase 3). CI runs Brighter's check from Brighter's root.
-      - [ ] Split the `testing.md` and `adr_frontmatter.md` templates into Crave sections and
+      - [X] Split the `testing.md` and `adr_frontmatter.md` templates into Crave sections and
             project sections; point the skills that depend on them at the file.
+            *Done:* `testing.md` has `tdd-gate` and `review-gear`; the characterisation rules
+            stay in `tdd:test-first` and `spec:implement`, which need them only while running.
+            `adr_frontmatter.md` is Crave sections throughout, except the default author and the
+            tag list. The skills that depend on them already name the file, so no skill changed.
+            Rehearsed: a new repo gets 11 locked sections and its check passes; Brighter's two
+            files are reported as not adopted and left alone until the adoption walk.
       - [ ] The adoption skill: from Crave's template, propose project sections from a project's
             existing file and flag text a Crave section now covers. Walk Brighter's adoption
             with the user (part of the Brighter install below).

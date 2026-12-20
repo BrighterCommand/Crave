@@ -70,7 +70,7 @@ foreach (var stub in stubs.Order(StringComparer.Ordinal))
         var marker = Regex.Match(lines[i], @"^<!-- crave:(begin|end) (\S+) -->$");
         if (!marker.Success)
         {
-            if (lines[i].Contains("crave:begin") || lines[i].Contains("crave:end"))
+            if (lines[i].Contains("<!-- crave:", StringComparison.Ordinal))
                 failures.Add($"{stub}:{i + 1}: a Crave marker must be a whole line, '<!-- crave:begin <name> -->'");
             continue;
         }
