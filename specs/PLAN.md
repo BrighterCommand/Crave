@@ -290,9 +290,16 @@ and `../Darker`. Read them by relative path; edit them only in the install phase
             tag list. The skills that depend on them already name the file, so no skill changed.
             Rehearsed: a new repo gets 11 locked sections and its check passes; Brighter's two
             files are reported as not adopted and left alone until the adoption walk.
-      - [ ] The adoption skill: from Crave's template, propose project sections from a project's
-            existing file and flag text a Crave section now covers. Walk Brighter's adoption
-            with the user (part of the Brighter install below).
+      - [X] The adoption skill: from Crave's template, propose project sections from a project's
+            existing file and flag text a Crave section now covers.
+            *Done:* `.claude/skills/crave-adopt/SKILL.md`, run from Crave as `/crave-adopt
+            --target <repo>`. It copies the template first and edits only outside the markers, so
+            Crave sections are exact; a plain `crave install` then verifies them, because a
+            differing section is a conflict. Original text is sorted against each Crave section
+            as covered, adds to it, or contradicts it; a contradiction goes back to the person
+            and may need a change in Crave. Rehearsed mechanically on Brighter: both files adopt
+            with no section change and the check passes; an altered section is refused.
+      - [ ] Walk Brighter's adoption of `testing.md` and `adr_frontmatter.md` with the user.
 - [ ] Replace Brighter-specific text with references to `.agent_instructions`.
       *From the survey:* (1) Brighter rules written into core commands move to `.agent_instructions`:
       the "Brighter-specific" sections of `spec/review.md` (real databases in integration tests,
