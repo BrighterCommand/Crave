@@ -16,7 +16,8 @@ using System.Text.RegularExpressions;
 //
 // install  plans every change first and applies it only when no file conflicts (or --force).
 //          It installs the content of the source's HEAD commit, never uncommitted edits.
-// check    compares the target's managed files with .crave.lock; for CI.
+// check    runs Crave's copy of .agents/crave/check.cs, the check installed into each project,
+//          against the target: files, Crave sections and the contract, as .crave.lock records them.
 //
 // released.txt, in Crave's root, lists paths Crave once shipped and has handed to the projects
 // (one per line, # for comments; a trailing / or a bare directory covers everything under it).
@@ -34,16 +35,21 @@ using System.Text.RegularExpressions;
 // text around them. A file with neither is reported as not adopted and left alone. check verifies
 // the Crave sections the lock records.
 //
+// contract/required_headings.txt lists the headings skills cite in contract files
+// (`<file>: <heading>`). install records every contract file, with its required headings, in the
+// lock under "contract", so the project's check can verify them without Crave.
+//
 // Exit codes: 0 ok, 1 drift or conflict, 2 usage error.
 
 const int Ok = 0;
 const int Drift = 1;
 const int Usage = 2;
-const string LockFileName = ".crave.lock";
 const string ContractStubs = "contract/agent_instructions";
 const string ContractTarget = ".agent_instructions";
+const string RequiredHeadings = "contract/required_headings.txt";
+const string ProjectCheck = ".agents/crave/check.cs";
 
-string[] managedDirectories = [".claude/commands", ".claude/flows", ".claude/test-fixtures"];
+string[] managedDirectories = [".claude/commands", ".claude/flows", ".claude/test-fixtures", ".agents/crave"];
 string[] supportedAgents = ["claude"];
 
 Options options;
@@ -177,7 +183,16 @@ int Install(Options options)
     var files = wanted.ToDictionary(pair => pair.Key, pair => ContentHash(pair.Value), StringComparer.Ordinal);
     var sections = contracts.Where(contract => contract.Locked.Count > 0)
         .ToDictionary(contract => contract.Path, contract => (IReadOnlyDictionary<string, string>)contract.Locked, StringComparer.Ordinal);
-    LockFile.Write(options.Target, new LockFile(commit, options.Agents, files, sections));
+    var required = Git.ReadLines(source, "HEAD", RequiredHeadings)
+        .Select(line => line.Split(':', 2, StringSplitOptions.TrimEntries))
+        .Select(parts => parts.Length == 2 ? (File: ContractTarget + "/" + parts[0], Heading: parts[1])
+            : throw new UsageException($"{RequiredHeadings}: '{string.Join(':', parts)}' is not '<file>: <heading>'"))
+        .ToList();
+    var contractHeadings = templates.Keys.ToDictionary(
+        path => path,
+        path => (IReadOnlyList<string>)required.Where(entry => entry.File == path).Select(entry => entry.Heading).ToList(),
+        StringComparer.Ordinal);
+    LockFile.Write(options.Target, new LockFile(commit, options.Agents, files, sections, contractHeadings));
 
     int Count(ChangeKind kind) => plan.Count(change => change.Kind == kind);
     Console.WriteLine(
@@ -189,61 +204,17 @@ int Install(Options options)
     return Ok;
 }
 
+// One implementation: run Crave's own copy of the check that install puts into each project.
 int Check(Options options)
 {
-    if (!File.Exists(Path.Combine(options.Target, LockFileName)))
-    {
-        Console.WriteLine($"crave: no {LockFileName} in {options.Target}; run crave install first.");
-        return Drift;
-    }
-
-    var installed = LockFile.Read(options.Target);
-    var drift = 0;
-    foreach (var (path, lockedHash) in installed.Files)
-    {
-        var actualHash = HashOf(options.Target, path);
-        if (actualHash == lockedHash)
-            continue;
-        drift++;
-        Console.WriteLine(actualHash is null ? $"! {path}: missing" : $"! {path}: edited since the last install");
-    }
-
-    foreach (var (path, lockedSections) in installed.Sections)
-    {
-        var full = Path.Combine(options.Target, path);
-        if (!File.Exists(full))
-        {
-            drift++;
-            Console.WriteLine($"! {path}: missing, with its Crave sections");
-            continue;
-        }
-
-        var document = Document.Parse(File.ReadAllBytes(full));
-        if (document.Error is not null)
-        {
-            drift++;
-            Console.WriteLine($"! {path}: {document.Error}");
-            continue;
-        }
-
-        foreach (var (name, lockedHash) in lockedSections)
-        {
-            var section = document.Find(name);
-            if (section is not null && ContentHash(document.TextOf(section)) == lockedHash)
-                continue;
-            drift++;
-            Console.WriteLine(section is null ? $"! {path} § {name}: Crave section missing" : $"! {path} § {name}: Crave section edited since the last install");
-        }
-    }
-
-    if (drift > 0)
-    {
-        Console.WriteLine($"crave: {drift} installed file(s) or Crave section(s) differ from {LockFileName}. Make tooling changes in Crave and re-install.");
-        return Drift;
-    }
-
-    Console.WriteLine($"crave: {installed.Files.Count} installed file(s) match {LockFileName} (Crave {installed.Commit[..Math.Min(12, installed.Commit.Length)]}).");
-    return Ok;
+    var craveRoot = Path.GetDirectoryName(AppContext.GetData("EntryPointFilePath") as string)
+        ?? throw new UsageException("cannot tell where crave.cs is, so cannot find the check");
+    var start = new ProcessStartInfo("dotnet") { UseShellExecute = false };
+    foreach (var argument in new[] { "run", Path.Combine(craveRoot, ProjectCheck), "--", "--target", options.Target })
+        start.ArgumentList.Add(argument);
+    using var process = Process.Start(start)!;
+    process.WaitForExit();
+    return process.ExitCode;
 }
 
 // The hash in .crave.lock. Text is hashed with CRLF normalised to LF, so a Windows checkout (where
@@ -331,7 +302,8 @@ internal sealed record LockFile(
     string Commit,
     IReadOnlyList<string> Agents,
     IReadOnlyDictionary<string, string> Files,
-    IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> Sections)
+    IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> Sections,
+    IReadOnlyDictionary<string, IReadOnlyList<string>> Contract)
 {
     private const string Name = ".crave.lock";
     private const string HashMethod = "sha256, text normalised to LF";
@@ -341,7 +313,8 @@ internal sealed record LockFile(
         var path = Path.Combine(target, Name);
         if (!File.Exists(path))
             return new LockFile("", [], new Dictionary<string, string>(StringComparer.Ordinal),
-                new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.Ordinal));
+                new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.Ordinal),
+                new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal));
         try
         {
             var root = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
@@ -358,7 +331,12 @@ internal sealed record LockFile(
                     file => (IReadOnlyDictionary<string, string>)file.Value!.AsObject()
                         .ToDictionary(section => section.Key, section => section.Value!.GetValue<string>(), StringComparer.Ordinal),
                     StringComparer.Ordinal);
-            return new LockFile(root["crave"]!["commit"]!.GetValue<string>(), agents, files, sections);
+            var contract = (root["contract"]?.AsObject() ?? [])
+                .ToDictionary(
+                    file => file.Key,
+                    file => (IReadOnlyList<string>)file.Value!.AsArray().Select(heading => heading!.GetValue<string>()).ToList(),
+                    StringComparer.Ordinal);
+            return new LockFile(root["crave"]!["commit"]!.GetValue<string>(), agents, files, sections, contract);
         }
         catch (Exception exception) when (exception is JsonException or InvalidOperationException or NullReferenceException)
         {
@@ -393,6 +371,16 @@ internal sealed record LockFile(
                 foreach (var (name, hash) in sections.OrderBy(pair => pair.Key, StringComparer.Ordinal))
                     writer.WriteString(name, hash);
                 writer.WriteEndObject();
+            }
+
+            writer.WriteEndObject();
+            writer.WriteStartObject("contract");
+            foreach (var (path, headings) in lockFile.Contract.OrderBy(pair => pair.Key, StringComparer.Ordinal))
+            {
+                writer.WriteStartArray(path);
+                foreach (var heading in headings)
+                    writer.WriteStringValue(heading);
+                writer.WriteEndArray();
             }
 
             writer.WriteEndObject();
@@ -694,12 +682,16 @@ internal static class Git
         return tree;
     }
 
-    public static IReadOnlyList<string> ReadReleased(string repository, string commit)
+    public static IReadOnlyList<string> ReadReleased(string repository, string commit) =>
+        ReadLines(repository, commit, "released.txt");
+
+    // The non-blank, non-comment lines of a file in a commit; none if the file is absent.
+    public static IReadOnlyList<string> ReadLines(string repository, string commit, string path)
     {
         string text;
         try
         {
-            text = Run(repository, "show", $"{commit}:released.txt");
+            text = Run(repository, "show", $"{commit}:{path}");
         }
         catch (InvalidOperationException)
         {

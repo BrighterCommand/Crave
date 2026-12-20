@@ -16,7 +16,8 @@ Claude Code, OpenCode and Codex.
 |---|---|
 | `.claude/commands/`, `.claude/flows/`, `.claude/test-fixtures/` | The library: what `crave install` copies into projects. Scripts and their tests live beside the commands (`*.cs`, `*_tests.cs`). |
 | `docs/adr/` | ADRs about the tooling, moved from Brighter with their numbers kept. |
-| `contract/` | The `.agent_instructions` contract: a stub per file (`contract/agent_instructions/`) and what each must answer (`contract/README.md`). The installer creates missing ones and never overwrites them. |
+| `.agents/crave/check.cs` | The project check. Installed into each project, it checks files, Crave sections and the contract against `.crave.lock`; `crave check` runs Crave's copy. |
+| `contract/` | The `.agent_instructions` contract: a stub per file (`contract/agent_instructions/`), what each must answer (`contract/README.md`) and the headings skills cite (`required_headings.txt`). The installer creates missing files and never overwrites them, apart from Crave sections. |
 | `crave.cs` | The installer (`install`, `check`). |
 | `released.txt` | Paths Crave has handed to projects. They stay in the project when Crave stops shipping them. |
 | `tests/` | Crave's own tests. They are never installed. |
@@ -34,7 +35,7 @@ dotnet run tests/crave_tests.cs          # installer
 dotnet run tests/use_command_tests.cs    # pins the /tdd:test-first line written into specs
 dotnet run tests/contract_tests.cs       # every .agent_instructions file a skill names has a stub
 dotnet run crave.cs -- install --target <repo> [--force]
-dotnet run crave.cs -- check --target <repo>
+dotnet run crave.cs -- check --target <repo>   # runs .agents/crave/check.cs against <repo>
 ```
 
 Most script tests under `.claude/commands/*/*_tests.cs` read Brighter's own files. To run them,

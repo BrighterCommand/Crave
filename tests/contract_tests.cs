@@ -15,26 +15,22 @@ const string StubNote = "> **Stub from Crave.**";
 // moves the references out of the core commands; remove each entry when its last reference goes.
 string[] projectOnly = ["generated_tests.md"];
 
-// Headings that skills cite by name, as "file.md § Heading" or "file.md → "Heading"".
-(string File, string Heading)[] citedHeadings =
-[
-    ("documentation.md", "Comments in Code"),
-    ("documentation.md", "Architecture Decision Records"),
-    ("documentation.md", "ADR structure"),
-    ("documentation.md", "Diagrams in ADRs"),
-    ("testing.md", "TDD Style"),
-    ("testing.md", "The review gear"),
-    ("adr_frontmatter.md", "Schema"),
-    ("adr_frontmatter.md", "Status"),
-    ("adr_frontmatter.md", "Tag taxonomy (controlled vocabulary)"),
-    ("adr_frontmatter.md", "Derived index"),
-];
+// Headings that skills cite by name. The installer records them in each project's lock, and the
+// project's check enforces them there; here, every stub must have the headings listed for it.
+const string RequiredHeadings = "contract/required_headings.txt";
 
-if (!Directory.Exists(Stubs) || !Directory.Exists(Library))
+if (!Directory.Exists(Stubs) || !Directory.Exists(Library) || !File.Exists(RequiredHeadings))
 {
-    Console.WriteLine($"FAIL setup: {Stubs} or {Library} not found; run from the repository root");
+    Console.WriteLine($"FAIL setup: {Stubs}, {Library} or {RequiredHeadings} not found; run from the repository root");
     return 1;
 }
+
+var citedHeadings = File.ReadAllLines(RequiredHeadings)
+    .Select(line => line.Trim())
+    .Where(line => line.Length > 0 && !line.StartsWith('#'))
+    .Select(line => line.Split(':', 2, StringSplitOptions.TrimEntries))
+    .Select(parts => (File: parts[0], Heading: parts.Length == 2 ? parts[1] : ""))
+    .ToList();
 
 var failures = new List<string>();
 var stubs = Directory.GetFiles(Stubs, "*.md").Select(Path.GetFileName).ToHashSet(StringComparer.Ordinal)!;
@@ -95,6 +91,12 @@ foreach (var stub in stubs.Order(StringComparer.Ordinal))
 
 foreach (var (file, heading) in citedHeadings)
 {
+    if (heading.Length == 0)
+    {
+        failures.Add($"{RequiredHeadings}: '{file}' is not '<file>: <heading>'");
+        continue;
+    }
+
     var path = Path.Combine(Stubs, file);
     if (!File.Exists(path))
     {
@@ -109,6 +111,6 @@ foreach (var (file, heading) in citedHeadings)
 foreach (var failure in failures)
     Console.WriteLine($"FAIL {failure}");
 Console.WriteLine(failures.Count == 0
-    ? $"PASS contract_tests ({stubs.Count} stubs, {referenced.Count} references, {citedHeadings.Length} cited headings)"
+    ? $"PASS contract_tests ({stubs.Count} stubs, {referenced.Count} references, {citedHeadings.Count} cited headings)"
     : $"{failures.Count} failure(s).");
 return failures.Count == 0 ? 0 : 1;

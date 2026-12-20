@@ -93,6 +93,9 @@ jobs:
       - name: Check
         working-directory: crave
         run: dotnet run crave.cs -- check --target ../brighter
+      - name: Brighter's own check, run as a contributor would, without Crave
+        working-directory: brighter
+        run: dotnet run .agents/crave/check.cs
 
   scripts:
     name: ${{ matrix.test }}
