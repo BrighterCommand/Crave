@@ -325,7 +325,13 @@ and `../Darker`. Read them by relative path; edit them only in the install phase
       skill names `generated_tests.md` and `contract_tests`' project-only list is empty. Brighter
       moves its part into its own files: backend parity and identifier case into `testing.md`,
       its smells calibration into `design_principles.md`, a pointer to `generated_tests.md` into
-      `project_structure.md`.
+      `project_structure.md` (Brighter PR #4917).
+      *(2) done:* no core skill names `dotnet test` or `dotnet build`. `spec/implement`,
+      `spec/ralph-implement`, `bugfix/fix`, `bugfix/verify`, `refactor/tidy-first`,
+      `refactor/tidy-comments`, `refactor/README` and `tdd/README` (coverage) cite
+      `build_and_development.md` § *Building the Solution* and § *Running Tests*, which become
+      required headings; Brighter and Darker already have both. The stub asks for a coverage
+      command too.
 - [X] ADR tags: a shared core vocabulary and a mechanical check (found in Brighter's adoption
       walk). *Done:* a `tag-core` Crave section in the `adr_frontmatter.md` template holds the 23
       tags Brighter and Darker share, plus `security`; each project lists its own tags after it.

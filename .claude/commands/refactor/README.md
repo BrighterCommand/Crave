@@ -318,18 +318,13 @@ Types and examples:
 ## Validation Strategy
 
 **Structural validation:**
-```bash
-# All existing tests must pass
-dotnet test
-
-# No new tests needed (behavior unchanged)
-# If tests fail, you broke behavior - fix it
-```
+All existing tests must pass, run with the command `.agent_instructions/build_and_development.md`
+§ *Running Tests* gives for all tests. No new tests are needed (behaviour is unchanged). If a test
+fails, you broke behaviour: fix it.
 
 **Behavioral validation:**
-```bash
-# Tests should pass with new behavior
-dotnet test
+```text
+# Tests should pass with new behavior (the full suite, as build_and_development.md runs it)
 
 # May need to write new tests for new functionality
 # Consider using /tdd:test-first for test-driven approach

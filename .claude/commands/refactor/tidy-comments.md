@@ -240,7 +240,7 @@ Two passes, so a reviewer can read each one quickly:
      printing each offending line, otherwise. Fix or explain every line it prints before committing.
    - Grep the changed files for references that survived (`Spec 0`, `PR #`, `#NNNN`, `Item X`,
      `File.cs:N`, `Phase N`).
-   - Build (`dotnet build` on the affected projects). A comment-only change cannot change behaviour,
+   - Build the affected projects (`.agent_instructions/build_and_development.md` § *Building the Solution*). A comment-only change cannot change behaviour,
      but a broken `/* */` or a malformed `///` can break the build or add warnings.
    - Commit, if the user chose to: `refactor: tidy comments in <area>`
    - **For 30 or more files**, two agents doing this pass on disjoint file sets work well. Neither

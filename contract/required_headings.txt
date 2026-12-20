@@ -2,6 +2,8 @@
 # `<file>: <heading>`. crave install records them in each project's .crave.lock, and the project's
 # check (.agents/crave/check.cs) fails if a contract file lacks one. tests/contract_tests.cs checks
 # that every stub has the headings listed for it.
+build_and_development.md: Building the Solution
+build_and_development.md: Running Tests
 documentation.md: Comments in Code
 documentation.md: Architecture Decision Records
 documentation.md: ADR structure
