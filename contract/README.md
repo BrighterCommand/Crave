@@ -11,9 +11,23 @@ that contract: which files a project must have, and what each must answer.
 
 - `contract/agent_instructions/<file>.md` is the stub for `.agent_instructions/<file>.md`.
 - `crave install` creates each contract file the project lacks, from its stub, and says so.
-- It never touches one that exists, even with `--force`. The files are the project's: they are not
-  in `.crave.lock`, and `crave check` ignores them.
-- A refused install (a conflict without `--force`) creates no stubs.
+- The files are the project's: they are not among the lock's `files`, and install never overwrites
+  one, even with `--force`.
+- A stub may hold **Crave sections**, each a run of whole lines from `<!-- crave:begin <name> -->`
+  to `<!-- crave:end <name> -->` (names are lowercase kebab-case). They are Crave's. The lock keeps
+  a hash of each under `sections`, keyed by file and name, and `crave check` fails if one is edited
+  or missing. Everything outside them is the project's and is never touched.
+- In an *adopted* file (one with Crave markers, or a lock entry), install brings the Crave sections
+  in line with the stub, with the rules it uses for whole files:
+  - unedited since the last install: updated;
+  - edited: a conflict, replaced only with `--force` (move the edit into project text instead);
+  - new in Crave, or deleted by the project: inserted after the heading that precedes it in the
+    stub, else after the Crave section that precedes it, else at the end;
+  - dropped by Crave: removed if unedited, else a conflict.
+  Malformed markers (no end, nested, repeated) stop the install, even with `--force`.
+- A file with no markers and no lock entry is *not adopted*: install reports it and leaves it
+  alone. Adopting it is a guided walk (Architecture 12 in `specs/PLAN.md`).
+- A refused install (a conflict without `--force`) writes nothing: no stubs, no sections.
 
 Each stub starts with a note that marks it as a stub and lists, under each heading, the questions
 the project must answer. Keep the headings: skills cite some of them by name, and

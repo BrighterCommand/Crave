@@ -264,10 +264,15 @@ and `../Darker`. Read them by relative path; edit them only in the install phase
       `testing.md`, the ADR schema). Architecture 12 makes it Crave sections of the templates.
 - [ ] Crave sections in contract files (Architecture 12). Do this before moving Brighter's rules
       into the contract, so the section boundaries exist first:
-      - [ ] Lock format: `sections`, keyed by file and section name. The reader still accepts a
+      - [X] Lock format: `sections`, keyed by file and section name. The reader still accepts a
             lock without it.
-      - [ ] Installer: install, update, conflict, insert, remove and restore Crave sections in a
+      - [X] Installer: install, update, conflict, insert, remove and restore Crave sections in a
             contract file; never touch project sections. Test rows for each.
+            *Done:* 13 rows in `tests/crave_tests.cs` (42 in all). A file with no markers and no
+            lock entry is reported as not adopted and left alone. Malformed markers stop the
+            install even with `--force`. Line endings are kept: a CRLF file stays CRLF. `crave
+            check` checks the locked sections for now; it moves into the project check next.
+            `tests/contract_tests.cs` checks the stubs' markers are well formed.
       - [ ] The project check, `.agents/crave/check.cs`, installed and locked; `crave check` runs
             it. It checks files, Crave sections and cited headings.
       - [ ] Split the `testing.md` and `adr_frontmatter.md` templates into Crave sections and
