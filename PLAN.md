@@ -1,0 +1,141 @@
+# Crave — Plan
+
+Move the agentic workflows that live in Brighter (`.claude/commands`, `.claude/flows`, their scripts,
+fixtures and tooling ADRs, plus the `.agent_instructions` contract) into this repository, install
+them into Brighter and Darker from here, and make them usable from Claude Code, OpenCode and Codex.
+
+Markers: `[ ]` to do · `[X]` done · `[!]` failed or deferred (say why on the line).
+
+## Starting point (surveyed 2026-12-20)
+
+- **Brighter**: 41 command files under `.claude/commands/{adr,bugfix,refactor,spec,tdd,test-infra}`
+  (~820 KB of markdown), 3 flows in `.claude/flows`, 7 C# file-based scripts with tests run via
+  `dotnet run` (`resolve_route.cs`, `modules_measure.cs`, `modules_api_diff.cs`, `show_me_facts.cs`,
+  `comment_census.cs`, `comment_only_check.cs`, `spec_text_tests.cs`), fixtures in
+  `.claude/test-fixtures`, and 11 files in `.agent_instructions`.
+- **Darker**: an older subset — no `adr:accept` family, `refactor:modules-*`, `tidy-comments`,
+  `spec:show-me`, `spec:route`, flows or scripts. Most shared files have drifted (e.g.
+  `spec/README.md` differs by ~1,100 lines). Its `.agent_instructions` uses the same file names
+  except `box_provisioning.md` and `generated_tests.md`.
+- **Coupling to Brighter**: `refactor:modules-*` and `test-infra:run-tests` are heavily
+  Brighter-specific; the rest is mostly generic. ~2,600 `/x:y` cross-references across commands,
+  `.agent_instructions` and `docs/adr`. Script paths are hard-coded in command text and in
+  `allowed-tools`. ~21 ADRs in Brighter's `docs/adr` are about the tooling, not Brighter (e.g. 0071
+  TDD review gear, 0078 spec-family machine-readable forms, 0090 approval sub-flows, 0072 show-me).
+- **Claude-only features in use**: `allowed-tools` frontmatter (41 files), `!` shell preambles (5),
+  `$ARGUMENTS` (22), `ScheduleWakeup` (`ralph-implement`) and subagents (~17 files).
+
+## Architecture
+
+1. **Skills are the source; agent files are generated.** The canonical unit is an Agent Skill,
+   `skills/<family>-<name>/SKILL.md` (e.g. `skills/spec-new/SKILL.md`), holding the workflow body.
+   A build step generates, per agent:
+   - **Claude Code** — `.claude/commands/<family>/<name>.md`: a thin shim keeping the Claude
+     frontmatter (`allowed-tools`, `argument-hint`, `!` preamble) whose body says to follow the
+     skill with `$ARGUMENTS`. `/spec:new` keeps working.
+   - **OpenCode** — a `spec-new` command plus the skill.
+   - **Codex** — the skill.
+2. **References are rendered per agent.** Skill bodies write a neutral reference once; the build
+   renders it for the running agent:
+   - Claude: `/tdd:test-first`
+   - OpenCode: `@tdd-test-first` (inline mention, where Claude would use `/`) and `/spec-new` for a
+     command at the start of a line
+   - Codex: per the Phase 0 spike
+3. **Names written into spec artefacts never change.** Text a skill writes into a spec — above all
+   the TEST task line `**USE COMMAND**: /tdd:test-first <behaviour>` — keeps the canonical Claude
+   form for every agent, because a spec planned in one agent may be implemented in another, and 45
+   existing Brighter specs already use it. The build leaves fenced artefact templates alone.
+4. **Implement loads test-first explicitly.** Today `/spec:implement` and `/spec:ralph-implement`
+   never mention `test-first`; it loads only because the model sees the `USE COMMAND` line. Crave
+   adds an explicit step: for a task with `USE COMMAND: /a:b`, load that skill before anything else,
+   rendered per agent (Claude: Skill tool; OpenCode: `@tdd-test-first`; Codex: per spike). Reading
+   `SKILL.md` directly works as a fallback in any agent.
+5. **Install by copying files in.** `crave install --target <repo> --agents claude,opencode,codex`
+   copies generated files into the target repo, where they are committed, and writes `.crave.lock`
+   (Crave commit + a checksum per file). A re-install refuses to overwrite a locally edited file and
+   reports the drift. Contributors to Brighter/Darker do not need Crave. Not a Claude plugin: plugin
+   commands are namespaced (`/crave:…`), which breaks `/spec:new`.
+6. **`.agent_instructions` is a contract.** Fixed file names (`testing.md`, `code_style.md`,
+   `build_and_development.md`, `documentation.md`, `design_principles.md`, `adr_frontmatter.md`,
+   …), project-owned content. Crave ships a stub and a "what this file must answer" description for
+   each, creates missing ones, and never overwrites an existing one. Skills refer to the contract
+   ("use the test command in `build_and_development.md`") instead of hard-coding project facts.
+   Project-specific commands (`test-infra`, probably `refactor:modules-*`) stay in the project.
+7. **AGENTS.md is the shared entry point.** Codex and OpenCode read it; `CLAUDE.md` imports it with
+   `@AGENTS.md` and adds Claude-only notes. Crave manages a block between `<!-- crave:begin -->` and
+   `<!-- crave:end -->` (TDD review gear rules, skill-name mapping: "`/a:b` in a spec artefact names
+   skill `a-b`").
+8. **Scripts and permissions.** Scripts and their tests move to a neutral path (e.g.
+   `.agents/crave/scripts/`); requires the .NET 10 SDK. Permission fragments are merged into
+   `.claude/settings.json` and the OpenCode equivalent.
+9. **Where agents differ, say so.** Steps that need `ScheduleWakeup` (`ralph-implement`) or
+   subagents are marked per agent and print "not supported in this agent" rather than half-work.
+
+## Phase 0 — Decisions and spikes
+
+- [X] Name: Crave. Repository `BrighterCommand/Crave` created.
+- [ ] Spike: does Claude Code also list skills from `.agents/skills/` (or `.claude/skills/`) so each
+      workflow appears twice (`spec-new` and `/spec:new`)? Choose an install path that avoids it.
+- [ ] Spike: OpenCode — command naming for subfolders, `$ARGUMENTS` and `!` support in commands,
+      skill discovery paths, `@skill-name` loading behaviour.
+- [ ] Spike: Codex — repo-scoped skill path and how a skill is named or invoked inline.
+- [ ] Decide where tooling ADRs live (proposal: Crave's `docs/adr`, with a pointer left in Brighter)
+      and how ADRs that cite them by number are kept valid (keep numbers, or a mapping table).
+- [ ] Decide the installer's language (proposal: a C# file-based app, like the existing scripts).
+
+## Phase 1 — Extract unchanged (Claude only)
+
+- [ ] Freeze tooling edits in Brighter until cutover (Phase 5).
+- [ ] `git filter-repo` `.claude/commands`, `.claude/flows`, `.claude/test-fixtures` and the tooling
+      ADRs from Brighter into Crave, keeping history.
+- [ ] Add a test pinning the TEST task template line (`**USE COMMAND**: /tdd:test-first …`) in
+      `spec-tasks`.
+- [ ] CI in Crave runs the script tests (`dotnet run …_tests.cs`).
+- [ ] Installer: copy files, write `.crave.lock`, detect local edits.
+- [ ] Install into Brighter. Pass: zero diff apart from `.crave.lock`.
+
+## Phase 2 — Make the library generic
+
+- [ ] Split core skills from project-local ones (`test-infra`, `refactor:modules-*`); local ones stay
+      in their project and are not installed by Crave.
+- [ ] Replace Brighter-specific text with references to `.agent_instructions`; write the stubs and
+      the contract description for each file.
+- [ ] Move scripts to the neutral path; rewrite references and `allowed-tools` with a script, and
+      check every reference resolves to a real skill or file.
+- [ ] Add the explicit "load the `USE COMMAND` skill" step to `spec-implement` and
+      `spec-ralph-implement`.
+- [ ] Add the managed AGENTS.md block and the `CLAUDE.md` → `@AGENTS.md` import.
+- [ ] Install into Brighter; review the diff. Smoke test one spec end to end and one bugfix end to
+      end.
+
+## Phase 3 — Adopt in Darker
+
+- [ ] Sort Darker's drift into local customisations (move into Darker's `.agent_instructions`) and
+      staleness (drop).
+- [ ] Install. Check Darker's in-flight specs and bugfixes still resolve (route resolver and flows
+      are new to Darker).
+
+## Phase 4 — Support more agents
+
+- [ ] Restructure into `skills/` plus generated shims; render references per agent; keep artefact
+      templates canonical (test: generated `spec-tasks` emits `/tdd:test-first` for every agent).
+- [ ] Generate OpenCode and Codex outputs and the per-agent "not supported" notes.
+- [ ] Re-install into Brighter and Darker.
+- [ ] Smoke test in OpenCode and Codex: `spec-new` → `spec-requirements`; `tdd-test-first` stops at
+      the approval gate; `spec-implement` on a fixture spec loads `tdd-test-first` (gate fires).
+
+## Phase 5 — Cutover
+
+- [ ] CI check in Brighter and Darker: fail when installed files do not match `.crave.lock`, so
+      tooling edits happen only in Crave.
+- [ ] Update CONTRIBUTING and AGENTIC_CODING in both repos; lift the freeze.
+
+## Risks
+
+- **In-flight work.** Brighter has live specs and bugfixes; changing the tooling under them is risky.
+  Hence the freeze and the zero-diff Phase 1.
+- **~2,600 cross-references.** Rewrite them by script, never by hand, and verify each resolves.
+- **Names written into specs must stay stable.** Changing `/tdd:test-first` in the template, or
+  letting rendering reach it, silently breaks test-first loading in existing and cross-agent specs.
+- **ADR numbering.** Moving tooling ADRs breaks citations by number unless numbers are kept or
+  mapped.
