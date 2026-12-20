@@ -184,8 +184,8 @@ and `../Darker`. Read them by relative path; edit them only in the install phase
       *Rehearsed:* on a fresh clone of Brighter `master` (`45b5c0597`) all 858 files were adopted
       unchanged, only `.crave.lock` is new, and `check` passes. CI repeats this in the
       `install-brighter` job, on Linux and on Windows with CRLF.
-      *Installed (2026-12-20):* Brighter PR #4900 (branch `crave/install`) adds only `.crave.lock`,
-      from Crave `main` at `4ac1f5f`. Crave's PRs #1 and #2 were merged with merge commits, which
+      *Installed (2026-12-20):* Brighter PR #4900 added only `.crave.lock`, from Crave `main` at
+      `4ac1f5f`. It was merged into Brighter's `master` as `63d58bf`, which CI's upgrade job now uses. Crave's PRs #1 and #2 were merged with merge commits, which
       keeps the extracted history; never squash-merge history-carrying PRs.
 
 ## Phase 2 — Make the library generic

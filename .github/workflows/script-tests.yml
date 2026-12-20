@@ -15,9 +15,8 @@ env:
   # over it. Bump this ref deliberately; Phase 2 makes the tests self-contained.
   BRIGHTER_REPOSITORY: BrighterCommand/Brighter
   BRIGHTER_REF: 45b5c0597
-  # A Brighter that already has a .crave.lock, for the upgrade test. Until Brighter PR #4900 merges
-  # it exists only on that PR's branch; switch this to master then.
-  BRIGHTER_INSTALLED_REF: crave/install
+  # A Brighter that already has a .crave.lock, for the upgrade test (Brighter PR #4900 added it).
+  BRIGHTER_INSTALLED_REF: master
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
 

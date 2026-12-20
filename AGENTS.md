@@ -6,7 +6,7 @@ Claude Code, OpenCode and Codex.
 
 ## Start here
 
-1. Read `PROGRESS.md` if it exists. It is local working state, not committed (see below).
+1. Read `PROMPT.md` if it exists. It is local working state, not committed (see below).
 2. Read `specs/PLAN.md`. It holds the plan, the architecture and the decisions made so far, with
    their reasons. Markers: `[ ]` to do, `[~]` in progress, `[X]` done, `[!]` failed or deferred.
 
@@ -52,6 +52,7 @@ Treat CI as the reference.
 
 - **Tooling changes happen here.** Brighter's copy is frozen until cutover. Never edit
   `../Brighter` or `../Darker` directly: install into a scratch clone or a worktree on a branch.
+- **`main` is protected.** Work on a branch and open a PR. Merge only when CI is green.
 - **Merge history-carrying PRs with merge commits, never squash.** Crave's history includes the
   commits extracted from Brighter. A project's `.crave.lock` must name a Crave commit that stays
   on `main`.
@@ -65,9 +66,10 @@ Treat CI as the reference.
 - **Rewrite cross-references by script, never by hand**, and check each one resolves.
 - New tooling ADRs go in `docs/adr/`, numbered above the highest tooling ADR (0097).
 
-## PROGRESS.md
+## PROMPT.md
 
-`PROGRESS.md` is listed in `.gitignore`. It holds what a fresh session needs that is not yet in
+`PROMPT.md` is listed in `.gitignore`. It holds what a fresh session needs that is not yet in
 this file or a skill: the current branch and task, open PRs and waits, and lessons not yet written
 down. Update it when work stops. Move anything that turns out to be lasting into `AGENTS.md`,
-`specs/PLAN.md` or a skill.
+`specs/PLAN.md` or a skill. It is the same file the library's own skills use for session state
+(`spec:gear`, `spec:ralph-implement`, `refactor:tidy-comments`), so they work here too.
