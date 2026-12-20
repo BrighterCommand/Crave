@@ -303,6 +303,15 @@ and `../Darker`. Read them by relative path; edit them only in the install phase
       (3) Brighter-flavoured examples and wording (Kafka DLQ specs, `KafkaConsumer`, "for the Brighter
       project", the Paramore worked examples in the `modules` template blocks) become neutral,
       by script, keeping `spec_text_tests`' copies in step.
+- [X] ADR tags: a shared core vocabulary and a mechanical check (found in Brighter's adoption
+      walk). *Done:* a `tag-core` Crave section in the `adr_frontmatter.md` template holds the 23
+      tags Brighter and Darker share, plus `security`; each project lists its own tags after it.
+      `.claude/commands/adr/adr_tags.cs` checks every ADR has 1–4 tags, none repeated, all in the
+      vocabulary (lines of backticked tags under `## Tag taxonomy`). `write_adr_metadata` requires
+      it to pass; `/adr:regenerate-index` reports problems as a warning and still rebuilds the
+      index. Darker's 29 ADRs pass. Brighter's 145 have five problems for its adoption to settle:
+      no tags in `0058-outbox-circuit-breaker-trip-logging`, and `dependency injection`, `scope`,
+      `service-activator` and `gcp` outside its list.
 - [ ] Move scripts to the neutral path; rewrite references and `allowed-tools` with a script, and
       check every reference resolves to a real skill or file.
 - [ ] Add the explicit "load the `USE COMMAND` skill" step to `spec-implement` and
