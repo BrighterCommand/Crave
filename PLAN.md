@@ -4,7 +4,7 @@ Move the agentic workflows that live in Brighter (`.claude/commands`, `.claude/f
 fixtures and tooling ADRs, plus the `.agent_instructions` contract) into this repository, install
 them into Brighter and Darker from here, and make them usable from Claude Code, OpenCode and Codex.
 
-Markers: `[ ]` to do · `[X]` done · `[!]` failed or deferred (say why on the line).
+Markers: `[ ]` to do · `[~]` in progress · `[X]` done · `[!]` failed or deferred (say why on the line).
 
 ## Working layout
 
@@ -79,14 +79,38 @@ and `../Darker`. Read them by relative path; edit them only in the install phase
 ## Phase 0 — Decisions and spikes
 
 - [X] Name: Crave. Repository `BrighterCommand/Crave` created.
-- [ ] Spike: does Claude Code also list skills from `.agents/skills/` (or `.claude/skills/`) so each
+- [X] Spike: does Claude Code also list skills from `.agents/skills/` (or `.claude/skills/`) so each
       workflow appears twice (`spec-new` and `/spec:new`)? Choose an install path that avoids it.
-- [ ] Spike: OpenCode — command naming for subfolders, `$ARGUMENTS` and `!` support in commands,
+      *Result (Claude Code 2.1.353, tested):* `.claude/skills/` is listed, `.agents/skills/` is not.
+      Claude's Skill tool can invoke a project command (`Skill("tdd:test-first", args)`), with
+      `$ARGUMENTS` substituted. **Install path: `.agents/skills/<family>-<name>/`** — no duplicates,
+      and Claude loads `/a:b` through the Skill tool against the command shim.
+- [X] Spike: OpenCode — command naming for subfolders, `$ARGUMENTS` and `!` support in commands,
       skill discovery paths, `@skill-name` loading behaviour.
-- [ ] Spike: Codex — repo-scoped skill path and how a skill is named or invoked inline.
-- [ ] Decide where tooling ADRs live (proposal: Crave's `docs/adr`, with a pointer left in Brighter)
+      *Result (OpenCode v2.5.1, tested):* skills are found in `.agents/skills/`, `.claude/skills/`,
+      `.opencode/skills/` and `.opencode/skill/` (so never install to more than one). Commands come
+      from `.opencode/commands/` or `.opencode/command/`, **not** `.claude/commands/`. A subfolder
+      gives a slash name (`fam/cmd`), so generate flat files `.opencode/commands/spec-new.md` →
+      `/spec-new`. `$ARGUMENTS` and `` !`cmd` `` expand; the last positional (`$1`) takes the rest of
+      the arguments. Plain-text `@skill-name` is not an attachment, but the model then calls its
+      `skill` tool with that id, so the rendered load step is "load skill `tdd-test-first`".
+- [X] Spike: Codex — repo-scoped skill path and how a skill is named or invoked inline.
+      *Result (codex-cli 0.179.0, tested; plus docs):* skills are found in `.agents/skills/` and
+      `.codex/skills/` (never install to both), not `.claude/skills/`. The docs say the scan runs
+      from the working directory up to the repo root. The name comes from frontmatter `name`, not
+      the folder name, so keep the two equal. Both `$skill-name` and a plain-text "load skill
+      `x`" work: in the second case the model reads `SKILL.md` itself. Custom prompts are deprecated,
+      live only in `~/.codex/prompts` and are never repo-scoped, so Codex gets skills and no
+      commands (`$ARGUMENTS` and `!` do not apply). AGENTS.md is read, but an `@file` import in it is
+      **not** followed, so the Crave block must be written inline in AGENTS.md.
+- [X] Decide where tooling ADRs live (proposal: Crave's `docs/adr`, with a pointer left in Brighter)
       and how ADRs that cite them by number are kept valid (keep numbers, or a mapping table).
-- [ ] Decide the installer's language (proposal: a C# file-based app, like the existing scripts).
+      *Decided (2026-12-20):* they move to Crave's `docs/adr` and **keep their Brighter numbers**, so
+      existing citations stay valid; Brighter keeps a pointer for each moved ADR. Crave's new ADRs
+      take numbers above Brighter's highest tooling ADR, so the two sets never collide.
+- [X] Decide the installer's language (proposal: a C# file-based app, like the existing scripts).
+      *Decided (2026-12-20):* a C# file-based app run with `dotnet run`, tested the same way as the
+      existing scripts.
 
 ## Phase 1 — Extract unchanged (Claude only)
 
