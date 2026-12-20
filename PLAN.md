@@ -6,6 +6,11 @@ them into Brighter and Darker from here, and make them usable from Claude Code, 
 
 Markers: `[ ]` to do · `[X]` done · `[!]` failed or deferred (say why on the line).
 
+## Working layout
+
+Crave is cloned alongside the repositories it serves: `../Brighter` (the source of the extraction)
+and `../Darker`. Read them by relative path; edit them only in the install phases.
+
 ## Starting point (surveyed 2026-12-20)
 
 - **Brighter**: 41 command files under `.claude/commands/{adr,bugfix,refactor,spec,tdd,test-infra}`
