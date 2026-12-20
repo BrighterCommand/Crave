@@ -319,6 +319,11 @@ and `../Darker`. Read them by relative path; edit them only in the install phase
       index. Darker's 29 ADRs pass. Brighter's 145 have five problems for its adoption to settle:
       no tags in `0058-outbox-circuit-breaker-trip-logging`, and `dependency injection`, `scope`,
       `service-activator` and `gcp` outside its list.
+- [X] The org's comment rules become a Crave section, `comments-in-code`, of the `documentation.md`
+      template (the user's decision: they are the org's method, not Brighter's). The text is
+      Brighter's *Comments in Code*, with the requirement for XML docs left to the project's *API
+      Documentation*. `/refactor:tidy-comments` and `/spec:review` then cite the section instead of
+      restating Brighter's rules. Brighter adopts `documentation.md` with a later walk.
 - [ ] Move scripts to the neutral path; rewrite references and `allowed-tools` with a script, and
       check every reference resolves to a real skill or file.
 - [ ] Add the explicit "load the `USE COMMAND` skill" step to `spec-implement` and
@@ -336,7 +341,8 @@ and `../Darker`. Read them by relative path; edit them only in the install phase
 
 - [ ] Sort Darker's drift into local customisations (move into Darker's `.agent_instructions`) and
       staleness (drop). Darker's `documentation.md` lacks *Comments in Code*, which skills cite;
-      the project check reports it.
+      the project check reports it. Adopting the template supplies it, with the
+      `comments-in-code` Crave section.
 - [ ] Install. Check Darker's in-flight specs and bugfixes still resolve (route resolver and flows
       are new to Darker).
 
