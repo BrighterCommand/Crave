@@ -148,7 +148,7 @@ refactor: [brief description of structural changes]
 
 **Examples:**
 - `refactor: extract method to simplify message processing logic`
-- `refactor: rename variables for clarity in KafkaConsumer`
+- `refactor: rename variables for clarity in OrderConsumer`
 - `refactor: reduce nesting in error handling code`
 
 **Steps:**
@@ -219,7 +219,7 @@ Use the command `.agent_instructions/build_and_development.md` § *Running Tests
 
 **Examples:**
 - `feat: add exponential backoff to retry logic`
-- `fix: correct offset acknowledgment in Kafka consumer`
+- `fix: correct offset acknowledgment in order consumer`
 - `perf: implement caching for message deserialization`
 
 **Steps:**
@@ -275,9 +275,9 @@ Show the user:
 ## Example Session
 
 ```
-User: /refactor:tidy-first optimize the message processing in KafkaConsumer
+User: /refactor:tidy-first optimize the message processing in OrderConsumer
 
-[Claude reads KafkaConsumer.cs and analyzes]
+[Claude reads OrderConsumer.cs and analyzes]
 
 I've analyzed the changes needed for optimizing message processing:
 
@@ -307,7 +307,7 @@ Running tests to validate no behavior changed...
 ✓ All 47 tests pass - no behavior changed
 
 Committing structural changes...
-✓ Committed: refactor: simplify message processing structure in KafkaConsumer
+✓ Committed: refactor: simplify message processing structure in OrderConsumer
 
 Should I proceed with behavioral changes?
 > Yes
@@ -326,7 +326,7 @@ Committing behavioral changes...
 ✓ Committed: feat: add caching and exponential backoff to message processing
 
 Complete! Two commits created:
-1. refactor: simplify message processing structure in KafkaConsumer
+1. refactor: simplify message processing structure in OrderConsumer
 2. feat: add caching and exponential backoff to message processing
 
 This separation makes code review easier and git history clearer.

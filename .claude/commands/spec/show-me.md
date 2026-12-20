@@ -510,7 +510,7 @@ every number from the ledger or from the Classifier's tallies, never computing o
 
 **`## What changed and why`** (FR-6) states, in 150–600 words of prose (fenced diagram lines
 excluded, NFR-2 (d)) — never a bullet dump, never a copy-paste of an ADR's *Decision* section — what
-the spec set out to fix, what a user of Brighter can now do differently (or what now behaves
+the spec set out to fix, what a user of the project can now do differently (or what now behaves
 differently), and the one or two decisions that most shaped the result. An internal type name is
 never introduced without a short gloss on first use.
 

@@ -65,7 +65,7 @@ file exists (the issue it names), else `specs/{current-spec}/README.md`.
    - If not provided: Ask user what aspect of the requirement this ADR addresses
 4. Create ADR filename: `docs/adr/{NNNN}-{focus-area}.md`
    - Use kebab-case for focus area
-   - Example: `docs/adr/0043-kafka-dlq-message-serialization.md`
+   - Example: `docs/adr/0043-order-dlq-message-serialization.md`
 
    **Do NOT write the ADR file or update `.adr-list` yet** — that happens in Step 7 after
    the sub-agent returns and you have validated its output.

@@ -1,6 +1,6 @@
 # Specification-Driven Development Commands
 
-This directory contains Claude Code commands that implement a specification-driven development workflow for Brighter contributions. These commands help you follow Brighter's preferred contribution workflow: **Issue → Requirements → ADR(s) → Tasks → Tests → Code**.
+This directory contains Claude Code commands that implement a specification-driven development workflow for contributions. These commands help you follow a spec-driven contribution workflow: **Issue → Requirements → ADR(s) → Tasks → Tests → Code**.
 
 ## Overview
 
@@ -155,13 +155,13 @@ repeated at the top of `implement.md` itself, since that is where the user reads
 Create a new specification for a feature.
 
 ```bash
-/spec:new kafka-dead-letter-queue
+/spec:new order-dead-letter-queue
 ```
 
 Always starts the `feature` flow. It first asks the resolver whether `feature` is usable, and creates nothing when it is not. Then it:
 - Refuses an empty name, or one containing `/`, `\`, `$`, a backtick or `"`, and a name git would ignore
 - Numbers the spec one higher than the highest `specs/NNNN-` directory, at least four digits (only whole directory names are unique)
-- Creates `specs/NNNN-kafka-dead-letter-queue/` with `mkdir` (no `-p`), so two starts cannot share a directory
+- Creates `specs/NNNN-order-dead-letter-queue/` with `mkdir` (no `-p`), so two starts cannot share a directory
 - Copies `feature.flow` to `.flow` in it, and writes `.flow.record` (the flow name, the slip's SHA-256 and the date), both tracked
 - Writes the initial `README.md`, then updates `specs/.current-spec` last, so the current spec changes only once the new spec is complete
 - Runs the resolver on the new spec and prints the result. There is no `--flow` option; another flow ships its own starter command
@@ -361,17 +361,17 @@ Displays:
 Specification Status Report
 ===========================
 
-Active Spec: specs/0001-kafka-dlq/ (marked with *)
+Active Spec: specs/0001-order-dlq/ (marked with *)
 
-* specs/0001-kafka-dlq/
+* specs/0001-order-dlq/
   Issue: #123
 
   Requirements: ✓ Approved
 
   Design (ADRs):
-    - docs/adr/0042-kafka-dlq-message-serialization.md [Accepted]
-    - docs/adr/0043-kafka-dlq-error-handling.md [Proposed]
-    - docs/adr/0044-kafka-dlq-persistence.md [Accepted]
+    - docs/adr/0042-order-dlq-message-serialization.md [Accepted]
+    - docs/adr/0043-order-dlq-error-handling.md [Proposed]
+    - docs/adr/0044-order-dlq-persistence.md [Accepted]
   Status: ⏳ In Progress (1 ADR pending approval)
 
   Tasks: ✓ Approved
@@ -1208,7 +1208,7 @@ Here's a complete workflow for adding a new feature:
 ## File Structure
 
 ```
-Brighter/
+your-repo/
 ├── specs/
 │   ├── .current-spec                      # Tracks active spec
 │   └── 0001-feature-name/
@@ -1279,7 +1279,7 @@ Brighter/
 
 A single requirement might involve several distinct architectural decisions:
 
-**Example: Kafka Dead Letter Queue Feature**
+**Example: Order Dead Letter Queue Feature**
 
 Instead of one large ADR covering everything, create focused ADRs:
 
@@ -1295,9 +1295,9 @@ Instead of one large ADR covering everything, create focused ADRs:
 - Can supersede individual decisions without affecting others
 - Better traceability of architectural evolution
 
-## Contributing to Brighter
+## Contributing
 
-These commands align with Brighter's contribution guidelines (see [CONTRIBUTING.md](../../../CONTRIBUTING.md)):
+These commands support contribution guidelines like these (see the project's [CONTRIBUTING.md](../../../CONTRIBUTING.md), if it has one):
 
 - ADRs are required for new capabilities
 - ADRs should focus on WHY over implementation details
@@ -1311,4 +1311,3 @@ These commands align with Brighter's contribution guidelines (see [CONTRIBUTING.
 For questions or issues with these commands:
 - Check [CONTRIBUTING.md](../../../CONTRIBUTING.md) for contribution guidelines
 - Review existing ADRs in [docs/adr/](../../../docs/adr/) for examples
-- See [Brighter Documentation](https://brightercommand.gitbook.io/paramore-brighter-documentation/)

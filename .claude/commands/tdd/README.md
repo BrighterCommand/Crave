@@ -1,6 +1,6 @@
 # Test-Driven Development (TDD) Commands
 
-This directory contains Claude Code commands that enforce Test-Driven Development workflows for the Brighter project.
+This directory contains Claude Code commands that enforce Test-Driven Development workflows in a project.
 
 ## Commands
 
@@ -18,7 +18,7 @@ that is armed by default**.
 
 **Workflow:**
 
-1. **🔴 RED Phase**: Claude writes a failing test following Brighter's testing conventions
+1. **🔴 RED Phase**: Claude writes a failing test following the project's testing conventions
    - Uses BDD-style naming: `When_[condition]_should_[expected_behavior]`
    - One test per file
    - Arrange/Act/Assert structure
@@ -34,7 +34,7 @@ that is armed by default**.
 3. **🟢 GREEN Phase**: Claude implements minimum code to pass the test
    - Only writes what's needed for this specific test
    - No speculative code
-   - Follows Brighter's code style and documentation standards
+   - Follows the project's code style and documentation standards
 
 4. **🔵 REFACTOR Phase**: Claude suggests design improvements (optional)
    - Structural changes only (no behavior changes)
