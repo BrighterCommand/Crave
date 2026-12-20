@@ -115,8 +115,15 @@ and `../Darker`. Read them by relative path; edit them only in the install phase
 ## Phase 1 — Extract unchanged (Claude only)
 
 - [ ] Freeze tooling edits in Brighter until cutover (Phase 5).
-- [ ] `git filter-repo` `.claude/commands`, `.claude/flows`, `.claude/test-fixtures` and the tooling
+- [X] `git filter-repo` `.claude/commands`, `.claude/flows`, `.claude/test-fixtures` and the tooling
       ADRs from Brighter into Crave, keeping history.
+      *Done (2026-12-20):* this is from Brighter `master` at `45b5c0597`: 574 commits and 872 files,
+      every one identical to Brighter's. The scripts and their tests come with it, because they live
+      in `.claude/commands/{spec,refactor}`. No file was renamed in from another path, so no history
+      is lost. Tooling ADRs (14, not ~21): 0071 tdd-review-gear, 0072/0073/0077 show-me, 0078
+      spec-family forms, 0089–0092 slips, routing and approvals, and 0093–0097 modules. 0065
+      (ADR frontmatter) stays in Brighter: it governs Brighter's ADRs. Brighter already has
+      duplicate numbers, and 0065 makes the filename slug the identity, so keeping numbers is safe.
 - [ ] Add a test pinning the TEST task template line (`**USE COMMAND**: /tdd:test-first …`) in
       `spec-tasks`.
 - [ ] CI in Crave runs the script tests (`dotnet run …_tests.cs`).
