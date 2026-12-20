@@ -1,0 +1,77 @@
+name: Script tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Most script tests read Brighter's own files (src/, specs/, docs/adr, its .gitignore) and pinned
+  # commits from its history, so they run inside a Brighter checkout with Crave's tooling copied
+  # over it. Bump this ref deliberately; Phase 2 makes the tests self-contained.
+  BRIGHTER_REPOSITORY: BrighterCommand/Brighter
+  BRIGHTER_REF: 45b5c0597
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  crave:
+    name: Crave tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Pin the TEST task command name
+        run: dotnet run tests/use_command_tests.cs
+
+  scripts:
+    name: ${{ matrix.test }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        test:
+          - .claude/commands/refactor/comment_census_tests.cs
+          - .claude/commands/refactor/comment_only_check_tests.cs
+          - .claude/commands/refactor/modules_api_diff_tests.cs
+          - .claude/commands/refactor/modules_measure_tests.cs
+          - .claude/commands/spec/resolve_route_tests.cs
+          - .claude/commands/spec/show_me_facts_tests.cs
+          - .claude/commands/spec/spec_text_tests.cs
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: crave
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ env.BRIGHTER_REPOSITORY }}
+          ref: master
+          fetch-depth: 0
+          path: brighter
+      - name: Check out the pinned Brighter commit
+        working-directory: brighter
+        run: git checkout --quiet --detach "$BRIGHTER_REF"
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Copy Crave's tooling over Brighter's
+        run: |
+          for dir in commands flows test-fixtures; do
+            rsync -a --delete "crave/.claude/$dir/" "brighter/.claude/$dir/"
+          done
+          cp crave/docs/adr/*.md brighter/docs/adr/
+      - name: Configure git for tests that commit
+        run: |
+          git config --global user.name "Crave CI"
+          git config --global user.email "crave-ci@users.noreply.github.com"
+      - name: Run the test
+        working-directory: brighter
+        env:
+          TEST: ${{ matrix.test }}
+        run: dotnet run "$TEST"
