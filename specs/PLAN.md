@@ -354,8 +354,13 @@ and `../Darker`. Read them by relative path; edit them only in the install phase
       restating Brighter's rules. Brighter adopts `documentation.md` with a later walk.
 - [ ] Move scripts to the neutral path; rewrite references and `allowed-tools` with a script, and
       check every reference resolves to a real skill or file.
-- [ ] Add the explicit "load the `USE COMMAND` skill" step to `spec-implement` and
+- [X] Add the explicit "load the `USE COMMAND` skill" step to `spec-implement` and
       `spec-ralph-implement`.
+      *Done:* `/spec:implement` Step 4 opens with *Load the task's command first*;
+      `/spec:ralph-implement` passes the same instruction to its sub-agent (item 4 of the prompt),
+      in `review-after`. Both name the form per agent (Skill tool `a:b`, OpenCode `a-b`, Codex
+      `$a-b`) and fall back to reading the skill's file. Until Phase 4 generates per-agent files,
+      the rendering is listed rather than chosen at install.
 - [ ] Add the managed AGENTS.md block and the `CLAUDE.md` → `@AGENTS.md` import.
 - [ ] Install into Brighter; review the diff. Smoke test one spec end to end and one bugfix end to
       end.
