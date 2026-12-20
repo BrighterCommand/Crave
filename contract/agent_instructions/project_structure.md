@@ -10,6 +10,9 @@
 - What are the top-level folders, and what lives in each?
 - How are source projects grouped and named? Where do their tests live?
 - Where do samples, documentation, ADRs (`docs/adr/`) and specs (`specs/`) live?
+- Which files are generated, and from what? Name their folders and the templates or tool that
+  produce them, or the file that explains them. `/refactor:smells` and `/refactor:tidy-comments`
+  skip generated files and report a problem against the template instead.
 
 ## Testing Framework
 

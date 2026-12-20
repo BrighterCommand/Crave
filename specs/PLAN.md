@@ -299,7 +299,9 @@ and `../Darker`. Read them by relative path; edit them only in the install phase
             as covered, adds to it, or contradicts it; a contradiction goes back to the person
             and may need a change in Crave. Rehearsed mechanically on Brighter: both files adopt
             with no section change and the check passes; an altered section is refused.
-      - [ ] Walk Brighter's adoption of `testing.md` and `adr_frontmatter.md` with the user.
+      - [X] Walk Brighter's adoption of `testing.md` and `adr_frontmatter.md` with the user.
+            *Done:* Brighter PR #4916, merged as `7752167b9`. Brighter `master` matches Crave
+            `main`: install is a no-op, its check passes, and all 145 ADRs pass `adr_tags`.
 - [ ] Replace Brighter-specific text with references to `.agent_instructions`.
       *From the survey:* (1) Brighter rules written into core commands move to `.agent_instructions`:
       the "Brighter-specific" sections of `spec/review.md` (real databases in integration tests,
@@ -310,6 +312,20 @@ and `../Darker`. Read them by relative path; edit them only in the install phase
       (3) Brighter-flavoured examples and wording (Kafka DLQ specs, `KafkaConsumer`, "for the Brighter
       project", the Paramore worked examples in the `modules` template blocks) become neutral,
       by script, keeping `spec_text_tests`' copies in step.
+      *(1) done:* the skills cite the contract instead. `spec/review.md` checks TDD compliance,
+      doubles and integration tests against `testing.md`'s Crave sections, conventions against
+      `code_style.md` and `documentation.md`, and backend parity against `testing.md` §
+      *Integration Tests*; `bugfix/fix.md` takes its parity list from there too. The five skills
+      that listed Brighter's test conventions (`tdd/test-first`, `tdd/README`, `spec/implement`,
+      `spec/ralph-implement`, `spec/gear`) point at `testing.md`, where Brighter keeps them under
+      *The review gear*. `refactor/smells.md` keeps a calibration that follows from Crave's
+      method (documentation comments, honest widening, `InternalsVisibleTo`) and reads the rest
+      from `design_principles.md`. `refactor/tidy-comments.md` cites the `comments-in-code`
+      section. Generated files are named by `project_structure.md` (a new stub question), so no
+      skill names `generated_tests.md` and `contract_tests`' project-only list is empty. Brighter
+      moves its part into its own files: backend parity and identifier case into `testing.md`,
+      its smells calibration into `design_principles.md`, a pointer to `generated_tests.md` into
+      `project_structure.md`.
 - [X] ADR tags: a shared core vocabulary and a mechanical check (found in Brighter's adoption
       walk). *Done:* a `tag-core` Crave section in the `adr_frontmatter.md` template holds the 23
       tags Brighter and Darker share, plus `security`; each project lists its own tags after it.
