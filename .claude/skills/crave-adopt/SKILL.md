@@ -94,6 +94,17 @@ Show them:
   section, the group, and what you propose;
 - any original text you moved, and where it went.
 
+Before you show it, check mechanically that no original text went missing. List every non-blank
+line of the original that is not in the proposal, for example:
+
+```bash
+comm -23 <(git -C <target> show HEAD:.agent_instructions/<file> | grep -v '^\s*$' | sort -u) \
+         <(grep -v '^\s*$' <target>/.agent_instructions/<file> | sort -u)
+```
+
+Every line it prints must belong to a passage you sorted as **covered**, or to text you reworded
+on purpose and can point to. Text above the first heading is easy to miss.
+
 Ask them to approve the file, or say what to change. Change it and show the diff again until they
 approve. Do not go on to the next file until they do.
 
