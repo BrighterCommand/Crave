@@ -11,9 +11,9 @@ const string Library = ".claude";
 const string Stubs = "contract/agent_instructions";
 const string StubNote = "> **Stub from Crave.**";
 
-// Files the library names that are not part of the contract: they exist only in Brighter. Phase 2
-// moves the references out of the core commands; remove each entry when its last reference goes.
-string[] projectOnly = ["generated_tests.md"];
+// Files the library may name that are not part of the contract. Empty: no core skill depends on a
+// project-only file. An entry is a stopgap, and the test fails once nothing names it.
+string[] projectOnly = [];
 
 // Headings that skills cite by name. The installer records them in each project's lock, and the
 // project's check enforces them there; here, every stub must have the headings listed for it.

@@ -52,5 +52,6 @@ the project must answer. Keep the headings: skills cite some of them by name (li
 
 A project may keep other files in `.agent_instructions/`. Brighter has `box_provisioning.md` and
 `generated_tests.md`; they are not part of the contract, and no core skill may depend on them.
-Today `refactor:smells` and `refactor:tidy-comments` still name `generated_tests.md`. Phase 2 moves
-that out, and `tests/contract_tests.cs` lists it until then.
+`tests/contract_tests.cs` fails if one does. A skill that needs such a fact reads a contract file,
+which may point onward: `project_structure.md` says which files are generated.
+
