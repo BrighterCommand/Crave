@@ -20,8 +20,15 @@ env:
 
 jobs:
   crave:
-    name: Crave tests
-    runs-on: ubuntu-latest
+    name: Crave tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -29,6 +36,56 @@ jobs:
           dotnet-version: 10.0.x
       - name: Pin the TEST task command name
         run: dotnet run tests/use_command_tests.cs
+      - name: Installer tests
+        run: dotnet run tests/crave_tests.cs
+
+  install-brighter:
+    # Phase 1 pass condition: installing Crave into Brighter changes nothing but .crave.lock.
+    # Phase 2 changes the installed files on purpose; replace this job then.
+    # On Windows, core.autocrlf=true gives the CRLF working tree a Windows contributor has under
+    # Brighter's `* text=auto`; the install must still adopt every file and check must pass.
+    name: Install into Brighter, zero diff (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Configure git line endings like a contributor's machine
+        if: runner.os == 'Windows'
+        run: |
+          git config --global core.autocrlf true
+          git config --global core.longpaths true
+      - uses: actions/checkout@v7
+        with:
+          path: crave
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ env.BRIGHTER_REPOSITORY }}
+          ref: master
+          fetch-depth: 0
+          path: brighter
+      - name: Check out the pinned Brighter commit
+        working-directory: brighter
+        run: git checkout --quiet --detach "$BRIGHTER_REF"
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Install
+        working-directory: crave
+        run: dotnet run crave.cs -- install --target ../brighter
+      - name: Only .crave.lock may change
+        working-directory: brighter
+        run: |
+          changes="$(git status --porcelain --untracked-files=all)"
+          echo "$changes"
+          test "$changes" = "?? .crave.lock"
+      - name: Check
+        working-directory: crave
+        run: dotnet run crave.cs -- check --target ../brighter
 
   scripts:
     name: ${{ matrix.test }}

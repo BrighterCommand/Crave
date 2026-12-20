@@ -1,0 +1,544 @@
+#nullable enable
+using System.Diagnostics;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json.Nodes;
+
+// Tests for crave.cs, the installer. No test framework: each row builds a throwaway Crave source
+// repository (git, with committed tooling files) and a target directory, runs the installer as a
+// child process, and checks its exit code, output, the target's files and .crave.lock.
+//
+// Run from the repository root: dotnet run tests/crave_tests.cs
+
+const string Installer = "crave.cs";
+const int Ok = 0;
+const int Drift = 1;
+const int Usage = 2;
+
+var installerPath = Path.GetFullPath(Installer);
+if (!File.Exists(installerPath))
+{
+    Console.WriteLine($"FAIL setup: {Installer} not found; run from the repository root");
+    return 1;
+}
+
+var failures = 0;
+var rows = 0;
+
+Row("first install copies every managed file and writes the lock", t =>
+{
+    var source = t.Source(new()
+    {
+        [".claude/commands/spec/new.md"] = "new\n",
+        [".claude/flows/feature.flow"] = "flow\n",
+        [".claude/test-fixtures/a/b.txt"] = "fixture\n",
+    });
+    var target = t.Target();
+
+    var run = t.Install(source, target);
+
+    t.ExitCode(run, Ok);
+    t.FileEquals(target, ".claude/commands/spec/new.md", "new\n");
+    t.FileEquals(target, ".claude/flows/feature.flow", "flow\n");
+    t.FileEquals(target, ".claude/test-fixtures/a/b.txt", "fixture\n");
+    var lockFile = t.Lock(target);
+    t.Equal("lock commit", lockFile?["crave"]?["commit"]?.GetValue<string>(), source.Head);
+    t.Equal("lock agents", lockFile?["agents"]?.ToJsonString(), "[\"claude\"]");
+    t.Equal("lock hash", lockFile?["files"]?[".claude/commands/spec/new.md"]?.GetValue<string>(), Sha256("new\n"));
+    t.Equal("lock file count", (lockFile?["files"] as JsonObject)?.Count, 3);
+});
+
+Row("files outside the managed directories are neither installed nor touched", t =>
+{
+    var source = t.Source(new()
+    {
+        [".claude/commands/spec/new.md"] = "new\n",
+        ["docs/adr/0071-tdd-review-gear.md"] = "adr\n",
+        ["tests/crave_tests.cs"] = "test\n",
+    });
+    var target = t.Target(new() { [".claude/settings.json"] = "{}\n" });
+
+    var run = t.Install(source, target);
+
+    t.ExitCode(run, Ok);
+    t.Missing(target, "docs/adr/0071-tdd-review-gear.md");
+    t.Missing(target, "tests/crave_tests.cs");
+    t.FileEquals(target, ".claude/settings.json", "{}\n");
+});
+
+Row("installs the committed content, not uncommitted edits or untracked files", t =>
+{
+    var source = t.Source(new() { [".claude/commands/spec/new.md"] = "committed\n" });
+    source.Write(".claude/commands/spec/new.md", "uncommitted\n");
+    source.Write(".claude/commands/spec/untracked.md", "untracked\n");
+    var target = t.Target();
+
+    var run = t.Install(source, target);
+
+    t.ExitCode(run, Ok);
+    t.FileEquals(target, ".claude/commands/spec/new.md", "committed\n");
+    t.Missing(target, ".claude/commands/spec/untracked.md");
+});
+
+Row("first install adopts files that already match", t =>
+{
+    var source = t.Source(new() { [".claude/commands/spec/new.md"] = "same\n" });
+    var target = t.Target(new() { [".claude/commands/spec/new.md"] = "same\n" });
+
+    var run = t.Install(source, target);
+
+    t.ExitCode(run, Ok);
+    t.FileEquals(target, ".claude/commands/spec/new.md", "same\n");
+    t.Equal("lock hash", t.Lock(target)?["files"]?[".claude/commands/spec/new.md"]?.GetValue<string>(), Sha256("same\n"));
+});
+
+Row("first install refuses a file that differs and writes nothing", t =>
+{
+    var source = t.Source(new()
+    {
+        [".claude/commands/spec/new.md"] = "crave\n",
+        [".claude/commands/spec/tasks.md"] = "tasks\n",
+    });
+    var target = t.Target(new() { [".claude/commands/spec/new.md"] = "local\n" });
+
+    var run = t.Install(source, target);
+
+    t.ExitCode(run, Drift);
+    t.OutputContains(run, ".claude/commands/spec/new.md");
+    t.FileEquals(target, ".claude/commands/spec/new.md", "local\n");
+    t.Missing(target, ".claude/commands/spec/tasks.md");
+    t.Missing(target, ".crave.lock");
+});
+
+Row("re-install with nothing changed leaves the lock byte-identical", t =>
+{
+    var source = t.Source(new() { [".claude/commands/spec/new.md"] = "new\n" });
+    var target = t.Target();
+    t.ExitCode(t.Install(source, target), Ok);
+    var before = File.ReadAllBytes(Path.Combine(target, ".crave.lock"));
+
+    var run = t.Install(source, target);
+
+    t.ExitCode(run, Ok);
+    t.Equal("lock unchanged", Convert.ToHexString(File.ReadAllBytes(Path.Combine(target, ".crave.lock"))), Convert.ToHexString(before));
+});
+
+Row("re-install updates a file Crave changed and the target did not", t =>
+{
+    var source = t.Source(new() { [".claude/commands/spec/new.md"] = "v1\n" });
+    var target = t.Target();
+    t.ExitCode(t.Install(source, target), Ok);
+    source.Commit(new() { [".claude/commands/spec/new.md"] = "v2\n" });
+
+    var run = t.Install(source, target);
+
+    t.ExitCode(run, Ok);
+    t.FileEquals(target, ".claude/commands/spec/new.md", "v2\n");
+    t.Equal("lock commit", t.Lock(target)?["crave"]?["commit"]?.GetValue<string>(), source.Head);
+    t.Equal("lock hash", t.Lock(target)?["files"]?[".claude/commands/spec/new.md"]?.GetValue<string>(), Sha256("v2\n"));
+});
+
+Row("re-install refuses to overwrite a locally edited file, reports it and writes nothing", t =>
+{
+    var source = t.Source(new()
+    {
+        [".claude/commands/spec/new.md"] = "v1\n",
+        [".claude/commands/spec/tasks.md"] = "tasks v1\n",
+    });
+    var target = t.Target();
+    t.ExitCode(t.Install(source, target), Ok);
+    var lockBefore = File.ReadAllText(Path.Combine(target, ".crave.lock"));
+    File.WriteAllText(Path.Combine(target, ".claude/commands/spec/new.md"), "edited locally\n");
+    source.Commit(new()
+    {
+        [".claude/commands/spec/new.md"] = "v2\n",
+        [".claude/commands/spec/tasks.md"] = "tasks v2\n",
+    });
+
+    var run = t.Install(source, target);
+
+    t.ExitCode(run, Drift);
+    t.OutputContains(run, ".claude/commands/spec/new.md");
+    t.FileEquals(target, ".claude/commands/spec/new.md", "edited locally\n");
+    t.FileEquals(target, ".claude/commands/spec/tasks.md", "tasks v1\n");
+    t.Equal("lock unchanged", File.ReadAllText(Path.Combine(target, ".crave.lock")), lockBefore);
+});
+
+Row("re-install refuses a locally edited file even when Crave did not change it", t =>
+{
+    var source = t.Source(new() { [".claude/commands/spec/new.md"] = "v1\n" });
+    var target = t.Target();
+    t.ExitCode(t.Install(source, target), Ok);
+    File.WriteAllText(Path.Combine(target, ".claude/commands/spec/new.md"), "edited locally\n");
+
+    var run = t.Install(source, target);
+
+    t.ExitCode(run, Drift);
+    t.FileEquals(target, ".claude/commands/spec/new.md", "edited locally\n");
+});
+
+Row("re-install restores a managed file deleted from the target", t =>
+{
+    var source = t.Source(new() { [".claude/commands/spec/new.md"] = "v1\n" });
+    var target = t.Target();
+    t.ExitCode(t.Install(source, target), Ok);
+    File.Delete(Path.Combine(target, ".claude/commands/spec/new.md"));
+
+    var run = t.Install(source, target);
+
+    t.ExitCode(run, Ok);
+    t.FileEquals(target, ".claude/commands/spec/new.md", "v1\n");
+});
+
+Row("--force overwrites locally edited files", t =>
+{
+    var source = t.Source(new() { [".claude/commands/spec/new.md"] = "crave\n" });
+    var target = t.Target(new() { [".claude/commands/spec/new.md"] = "local\n" });
+
+    var run = t.Install(source, target, "--force");
+
+    t.ExitCode(run, Ok);
+    t.FileEquals(target, ".claude/commands/spec/new.md", "crave\n");
+    t.OutputContains(run, ".claude/commands/spec/new.md");
+});
+
+Row("a file Crave dropped is removed when the target did not edit it", t =>
+{
+    var source = t.Source(new()
+    {
+        [".claude/commands/spec/new.md"] = "new\n",
+        [".claude/commands/spec/old.md"] = "old\n",
+    });
+    var target = t.Target();
+    t.ExitCode(t.Install(source, target), Ok);
+    source.Remove(".claude/commands/spec/old.md");
+
+    var run = t.Install(source, target);
+
+    t.ExitCode(run, Ok);
+    t.Missing(target, ".claude/commands/spec/old.md");
+    t.Equal("lock entry dropped", t.Lock(target)?["files"]?[".claude/commands/spec/old.md"], null);
+});
+
+Row("a file Crave dropped is kept and reported when the target edited it", t =>
+{
+    var source = t.Source(new()
+    {
+        [".claude/commands/spec/new.md"] = "new\n",
+        [".claude/commands/spec/old.md"] = "old\n",
+    });
+    var target = t.Target();
+    t.ExitCode(t.Install(source, target), Ok);
+    File.WriteAllText(Path.Combine(target, ".claude/commands/spec/old.md"), "edited locally\n");
+    source.Remove(".claude/commands/spec/old.md");
+
+    var run = t.Install(source, target);
+
+    t.ExitCode(run, Drift);
+    t.OutputContains(run, ".claude/commands/spec/old.md");
+    t.FileEquals(target, ".claude/commands/spec/old.md", "edited locally\n");
+});
+
+Row("binary and CRLF content is copied byte for byte", t =>
+{
+    var source = t.Source(new() { [".claude/test-fixtures/crlf.txt"] = "a\r\nb\r\n" });
+    source.WriteBytes(".claude/test-fixtures/blob.bin", [0, 1, 2, 255, 13, 10]);
+    source.Commit(new());
+    var target = t.Target();
+
+    var run = t.Install(source, target);
+
+    t.ExitCode(run, Ok);
+    t.FileEquals(target, ".claude/test-fixtures/crlf.txt", "a\r\nb\r\n");
+    t.Equal("binary bytes", Convert.ToHexString(File.ReadAllBytes(Path.Combine(target, ".claude/test-fixtures/blob.bin"))), "000102FF0D0A");
+});
+
+Row("lock hashes text with line endings normalised to LF and says so", t =>
+{
+    var source = t.Source(new() { [".claude/test-fixtures/crlf.txt"] = "a\r\nb\r\n" });
+    var target = t.Target();
+
+    var run = t.Install(source, target);
+
+    t.ExitCode(run, Ok);
+    t.Equal("lock hash method", t.Lock(target)?["hash"]?.GetValue<string>(), "sha256, text normalised to LF");
+    t.Equal("lock hash", t.Lock(target)?["files"]?[".claude/test-fixtures/crlf.txt"]?.GetValue<string>(), Sha256("a\nb\n"));
+});
+
+Row("first install adopts a file that differs only in line endings, as on a Windows checkout", t =>
+{
+    var source = t.Source(new() { [".claude/commands/spec/new.md"] = "one\ntwo\n" });
+    var target = t.Target(new() { [".claude/commands/spec/new.md"] = "one\r\ntwo\r\n" });
+
+    var run = t.Install(source, target);
+
+    t.ExitCode(run, Ok);
+    t.FileEquals(target, ".claude/commands/spec/new.md", "one\r\ntwo\r\n");
+});
+
+Row("check and re-install accept installed text files that git turned into CRLF", t =>
+{
+    var source = t.Source(new() { [".claude/commands/spec/new.md"] = "one\ntwo\n" });
+    var target = t.Target();
+    t.ExitCode(t.Install(source, target), Ok);
+    File.WriteAllText(Path.Combine(target, ".claude/commands/spec/new.md"), "one\r\ntwo\r\n");
+
+    t.ExitCode(t.Run("check", "--target", target), Ok);
+    t.ExitCode(t.Install(source, target), Ok);
+    t.FileEquals(target, ".claude/commands/spec/new.md", "one\r\ntwo\r\n");
+});
+
+Row("a line-ending change inside a binary file is still an edit", t =>
+{
+    var source = t.Source(new());
+    source.WriteBytes(".claude/test-fixtures/blob.bin", [0, 1, 13, 10]);
+    source.Commit(new());
+    var target = t.Target();
+    t.ExitCode(t.Install(source, target), Ok);
+    File.WriteAllBytes(Path.Combine(target, ".claude/test-fixtures/blob.bin"), [0, 1, 10]);
+
+    var run = t.Run("check", "--target", target);
+
+    t.ExitCode(run, Drift);
+    t.OutputContains(run, ".claude/test-fixtures/blob.bin");
+});
+
+Row("a real edit to a CRLF text file is still an edit", t =>
+{
+    var source = t.Source(new() { [".claude/commands/spec/new.md"] = "one\ntwo\n" });
+    var target = t.Target();
+    t.ExitCode(t.Install(source, target), Ok);
+    File.WriteAllText(Path.Combine(target, ".claude/commands/spec/new.md"), "one\r\nTWO\r\n");
+
+    t.ExitCode(t.Run("check", "--target", target), Drift);
+});
+
+Row("check passes on an untouched install", t =>
+{
+    var source = t.Source(new() { [".claude/commands/spec/new.md"] = "new\n" });
+    var target = t.Target();
+    t.ExitCode(t.Install(source, target), Ok);
+
+    t.ExitCode(t.Run("check", "--target", target), Ok);
+});
+
+Row("check reports edited and missing files", t =>
+{
+    var source = t.Source(new()
+    {
+        [".claude/commands/spec/new.md"] = "new\n",
+        [".claude/commands/spec/tasks.md"] = "tasks\n",
+    });
+    var target = t.Target();
+    t.ExitCode(t.Install(source, target), Ok);
+    File.WriteAllText(Path.Combine(target, ".claude/commands/spec/new.md"), "edited\n");
+    File.Delete(Path.Combine(target, ".claude/commands/spec/tasks.md"));
+
+    var run = t.Run("check", "--target", target);
+
+    t.ExitCode(run, Drift);
+    t.OutputContains(run, ".claude/commands/spec/new.md");
+    t.OutputContains(run, ".claude/commands/spec/tasks.md");
+});
+
+Row("check fails when there is no lock", t =>
+{
+    var target = t.Target();
+
+    t.ExitCode(t.Run("check", "--target", target), Drift);
+});
+
+Row("usage errors exit 2", t =>
+{
+    var source = t.Source(new() { [".claude/commands/spec/new.md"] = "new\n" });
+    var target = t.Target();
+
+    t.ExitCode(t.Run(), Usage);
+    t.ExitCode(t.Run("install"), Usage);
+    t.ExitCode(t.Run("install", "--source", source.Root, "--target", Path.Combine(target, "missing")), Usage);
+    t.ExitCode(t.Install(source, target, "--agents", "opencode"), Usage);
+    t.ExitCode(t.Run("frobnicate", "--target", target), Usage);
+});
+
+Console.WriteLine(failures == 0 ? $"PASS crave_tests ({rows} rows)" : $"{failures} failed assertion(s) across {rows} row(s).");
+return failures == 0 ? 0 : 1;
+
+void Row(string name, Action<Harness> body)
+{
+    rows++;
+    using var harness = new Harness(installerPath);
+    try
+    {
+        body(harness);
+    }
+    catch (Exception exception)
+    {
+        harness.Failures.Add($"threw {exception.GetType().Name}: {exception.Message}");
+    }
+
+    foreach (var failure in harness.Failures)
+        Console.WriteLine($"FAIL {name}: {failure}");
+    if (harness.Failures.Count == 0)
+        Console.WriteLine($"ok   {name}");
+    failures += harness.Failures.Count;
+}
+
+static string Sha256(string text) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text))).ToLowerInvariant();
+
+internal sealed record ProcessResult(int ExitCode, string Output);
+
+internal sealed class Harness(string installerPath) : IDisposable
+{
+    private readonly string _root = Directory.CreateTempSubdirectory("crave-tests-").FullName;
+    private int _next;
+
+    public List<string> Failures { get; } = [];
+
+    public SourceRepository Source(Dictionary<string, string> files)
+    {
+        var source = new SourceRepository(Path.Combine(_root, $"source{_next++}"));
+        source.Commit(files);
+        return source;
+    }
+
+    public string Target(Dictionary<string, string>? files = null)
+    {
+        var target = Path.Combine(_root, $"target{_next++}");
+        Directory.CreateDirectory(target);
+        foreach (var (path, content) in files ?? [])
+        {
+            var full = Path.Combine(target, path);
+            Directory.CreateDirectory(Path.GetDirectoryName(full)!);
+            File.WriteAllText(full, content);
+        }
+
+        return target;
+    }
+
+    public ProcessResult Install(SourceRepository source, string target, params string[] extra) =>
+        Run(["install", "--source", source.Root, "--target", target, .. extra]);
+
+    public ProcessResult Run(params string[] arguments) =>
+        Process("dotnet", _root, ["run", installerPath, "--", .. arguments]);
+
+    public JsonObject? Lock(string target)
+    {
+        var path = Path.Combine(target, ".crave.lock");
+        return File.Exists(path) ? JsonNode.Parse(File.ReadAllText(path)) as JsonObject : null;
+    }
+
+    public void ExitCode(ProcessResult result, int expected)
+    {
+        if (result.ExitCode != expected)
+            Failures.Add($"expected exit {expected}, got {result.ExitCode}; output:\n{result.Output.TrimEnd()}");
+    }
+
+    public void OutputContains(ProcessResult result, string text)
+    {
+        if (!result.Output.Contains(text, StringComparison.Ordinal))
+            Failures.Add($"expected output to mention {text}; output:\n{result.Output.TrimEnd()}");
+    }
+
+    public void FileEquals(string target, string path, string expected)
+    {
+        var full = Path.Combine(target, path);
+        if (!File.Exists(full))
+            Failures.Add($"expected {path} to exist");
+        else if (File.ReadAllText(full) != expected)
+            Failures.Add($"expected {path} to hold {Escape(expected)}, got {Escape(File.ReadAllText(full))}");
+    }
+
+    public void Missing(string target, string path)
+    {
+        if (File.Exists(Path.Combine(target, path)))
+            Failures.Add($"expected {path} not to exist");
+    }
+
+    public void Equal<T>(string what, T actual, T expected)
+    {
+        if (!EqualityComparer<T>.Default.Equals(actual, expected))
+            Failures.Add($"{what}: expected {expected?.ToString() ?? "null"}, got {actual?.ToString() ?? "null"}");
+    }
+
+    // Git writes its objects read-only, which Windows refuses to delete until the flag is cleared.
+    // Cleanup is best effort: a leftover temp directory must not fail the run.
+    public void Dispose()
+    {
+        try
+        {
+            foreach (var file in Directory.EnumerateFiles(_root, "*", SearchOption.AllDirectories))
+                File.SetAttributes(file, FileAttributes.Normal);
+            Directory.Delete(_root, recursive: true);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
+    }
+
+    private static string Escape(string text) => text.Replace("\r", "\\r").Replace("\n", "\\n");
+
+    internal static ProcessResult Process(string fileName, string workingDirectory, IEnumerable<string> arguments)
+    {
+        var start = new ProcessStartInfo(fileName)
+        {
+            WorkingDirectory = workingDirectory,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+        };
+        foreach (var argument in arguments)
+            start.ArgumentList.Add(argument);
+
+        using var process = System.Diagnostics.Process.Start(start)!;
+        var stderr = process.StandardError.ReadToEndAsync();
+        var stdout = process.StandardOutput.ReadToEnd();
+        process.WaitForExit();
+        return new ProcessResult(process.ExitCode, stdout + stderr.Result);
+    }
+}
+
+internal sealed class SourceRepository
+{
+    public SourceRepository(string root)
+    {
+        Root = root;
+        Directory.CreateDirectory(root);
+        Git("init", "--quiet");
+        Git("config", "user.name", "Crave Tests");
+        Git("config", "user.email", "crave-tests@example.invalid");
+        Git("config", "core.autocrlf", "false");
+    }
+
+    public string Root { get; }
+
+    public string Head => Git("rev-parse", "HEAD").Output.Trim();
+
+    public void Write(string path, string content) => WriteBytes(path, Encoding.UTF8.GetBytes(content));
+
+    public void WriteBytes(string path, byte[] content)
+    {
+        var full = Path.Combine(Root, path);
+        Directory.CreateDirectory(Path.GetDirectoryName(full)!);
+        File.WriteAllBytes(full, content);
+    }
+
+    public void Commit(Dictionary<string, string> files)
+    {
+        foreach (var (path, content) in files)
+            Write(path, content);
+        Git("add", "--all");
+        Git("commit", "--quiet", "--allow-empty", "-m", "change");
+    }
+
+    public void Remove(string path)
+    {
+        Git("rm", "--quiet", path);
+        Git("commit", "--quiet", "-m", "remove");
+    }
+
+    private ProcessResult Git(params string[] arguments)
+    {
+        var result = Harness.Process("git", Root, arguments);
+        if (result.ExitCode != 0)
+            throw new InvalidOperationException($"git {string.Join(' ', arguments)} failed: {result.Output}");
+        return result;
+    }
+}

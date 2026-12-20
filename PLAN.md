@@ -114,7 +114,7 @@ and `../Darker`. Read them by relative path; edit them only in the install phase
 
 ## Phase 1 — Extract unchanged (Claude only)
 
-- [ ] Freeze tooling edits in Brighter until cutover (Phase 5).
+- [X] Freeze tooling edits in Brighter until cutover (Phase 5). *In force since 2026-12-20.*
 - [X] `git filter-repo` `.claude/commands`, `.claude/flows`, `.claude/test-fixtures` and the tooling
       ADRs from Brighter into Crave, keeping history.
       *Done (2026-12-20):* this is from Brighter `master` at `45b5c0597`: 574 commits and 872 files,
@@ -142,8 +142,30 @@ and `../Darker`. Read them by relative path; edit them only in the install phase
       Rename, line-ending, diff-algorithm, attribute and text-conversion settings all leave it
       unchanged, so it is the git build, and the expectation stays as it is. Treat CI as the
       reference.
-- [ ] Installer: copy files, write `.crave.lock`, detect local edits.
-- [ ] Install into Brighter. Pass: zero diff apart from `.crave.lock`.
+- [X] Installer: copy files, write `.crave.lock`, detect local edits.
+      *Done:* `crave.cs`. Run it as `dotnet run crave.cs -- install --target <repo> [--force]` or
+      `… check --target <repo>`. It installs the files under `.claude/{commands,flows,test-fixtures}`
+      in Crave's HEAD commit, read from git objects, so uncommitted edits and line-ending settings
+      never leak in. It plans every change first and writes nothing if any file would lose a local
+      edit. It removes a file Crave dropped only if that file was not edited. The lock is stable
+      JSON: commit, agents and a sha256 per file, with no timestamps. Exit codes: 0 ok, 1 drift,
+      2 usage. `tests/crave_tests.cs` has 23 rows, checked against two broken versions of the
+      installer.
+      *Windows (we have Windows contributors):* hashes treat CRLF as LF in text files (no NUL in the
+      first 8000 bytes, which is git's test), so a checkout with `* text=auto` and CRLF on disk
+      matches the lock. The lock records the method (`"hash": "sha256, text normalised to LF"`),
+      and the installer refuses a lock in any other format. Binary files are hashed byte for byte.
+      Rehearsed on a Brighter clone with `core.autocrlf=true` (828 CRLF files): every file was
+      adopted, only `.crave.lock` is new, and `check` passes. CI runs the installer tests and the
+      Brighter install on `windows-latest` as well.
+- [X] Install into Brighter. Pass: zero diff apart from `.crave.lock`.
+      *Rehearsed:* on a fresh clone of Brighter `master` (`45b5c0597`) all 858 files were adopted
+      unchanged, only `.crave.lock` is new, and `check` passes. CI repeats this in the
+      `install-brighter` job, on Linux and on Windows with CRLF.
+      *Installed (2026-12-20):* Brighter branch `crave/install` (`df843820d`, local, not pushed) is
+      off `master` and adds only `.crave.lock`, from Crave `ff2c3ef`. If Crave's PRs are
+      squash-merged, that commit will not be on Crave's `main`, so re-run the install from `main`
+      before pushing. Only the lock's commit line will change.
 
 ## Phase 2 — Make the library generic
 
