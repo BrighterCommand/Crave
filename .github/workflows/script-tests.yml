@@ -42,6 +42,8 @@ jobs:
         run: dotnet run tests/crave_tests.cs
       - name: The .agent_instructions contract
         run: dotnet run tests/contract_tests.cs
+      - name: ADR tag check (self-contained)
+        run: dotnet run .claude/commands/adr/adr_tags_tests.cs
 
   install-brighter:
     # Upgrades a Brighter that already has a lock to this Crave: install must not need --force,

@@ -1,11 +1,11 @@
 # ADR Frontmatter Conventions
 
-> **Stub from Crave.** This file is part of the `.agent_instructions` contract: Crave's skills
-> read it for this project's own rules. Crave created it because the project had none. Most of it
-> is Crave's, between `crave:begin` and `crave:end` markers, because Crave's ADR skills and index
+> **Stub from Crave.** This file is part of the `.agent_instructions` contract: Crave's skills read
+> it for this project's own rules. Crave created it because the project had none. Most of it is
+> Crave's, between `crave:begin` and `crave:end` markers, because Crave's ADR skills and index
 > generator depend on it: Crave updates that text on install, and the project check fails if it is
-> edited. Fill in the default author and the tag list, which are the project's, then delete this
-> note. Keep the headings: skills cite them by name.
+> edited. Fill in the default author and the project's own tags, then delete this note. Keep the
+> headings: skills cite them by name.
 
 <!-- crave:begin about -->
 This document defines the YAML frontmatter that every Architecture Decision Record (ADR) in
@@ -99,21 +99,37 @@ in prose instead.
 ## Tag taxonomy (controlled vocabulary)
 
 <!-- crave:begin tag-rules -->
-Tags are lowercase kebab-case, quoted, 1–4 per ADR, drawn from this controlled list. Prefer the
-most specific tags that apply. If no tag fits, propose an addition to this list rather than
-inventing an ad-hoc tag.
+Tags are lowercase kebab-case, quoted, 1–4 per ADR, drawn from this controlled vocabulary: Crave's
+core tags below, and this project's own tags after them. Prefer the most specific tags that apply.
+If no tag fits, propose an addition to the project's list rather than inventing an ad-hoc tag.
+
+List tags as lines of backticked tags separated by commas, under a bold group name.
+`/adr:regenerate-index` and `write_adr_metadata` check every ADR's tags against these lines with
+`dotnet run .claude/commands/adr/adr_tags.cs`.
 <!-- crave:end tag-rules -->
 
-*Which topics do this project's decisions fall into? List the tags in groups, for example:*
-
+<!-- crave:begin tag-core -->
 **Architecture & API**
-`architecture`, `api-design`, `configuration`, `di`
+`architecture`, `api-design`, `configuration`, `cqrs`, `di`, `lifetime`, `pipeline`
 
 **Reliability & error handling**
-`resilience`, `retry`, `error-handling`
+`resilience`, `retry`, `circuit-breaker`, `error-handling`
+
+**Concurrency & performance**
+`concurrency`, `async`, `performance`, `memory`
+
+**Observability**
+`observability`, `otel`, `metrics`, `logging`, `tracing`
+
+**Data & security**
+`serialization`, `security`
 
 **Process & tooling**
 `meta`, `testing`
+<!-- crave:end tag-core -->
+
+*Which tags does this project need beyond the core list? Add them here, grouped the same way, for
+example a group for each part of the domain.*
 
 ## Skills
 
