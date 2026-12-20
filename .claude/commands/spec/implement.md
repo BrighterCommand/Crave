@@ -154,7 +154,7 @@ For each task, follow this strict workflow:
 
 4. **Create/Update Test File**: Use Write or Edit tool to create the test
 
-5. **Run the Test**: Use Bash to run: `dotnet test [test-project] --filter "FullyQualifiedName~When_[test_name]"`
+5. **Run the Test**: run `When_[test_name]` with the command `.agent_instructions/build_and_development.md` § *Running Tests* gives for running one test
    - Verify the test FAILS (Red)
    - The failure should be for the expected reason (behavior doesn't exist yet)
    - **`CHARACTERISE` task, test passes on first run**: an earlier task already delivers the
@@ -238,10 +238,10 @@ for the routine case, not a gag order.
 
 4. **Create/Update Implementation Files**: Use Write or Edit tool
 
-5. **Run the Test Again**: `dotnet test [test-project] --filter "FullyQualifiedName~When_[test_name]"`
+5. **Run the Test Again**: run `When_[test_name]` the same way
    - Verify the test PASSES (Green)
 
-6. **Run All Tests**: `dotnet test` to ensure no regressions
+6. **Run All Tests**: with the command `.agent_instructions/build_and_development.md` § *Running Tests* gives for all tests, to ensure no regressions
 
 7. **Show Results to User**:
    - Show what code was added/changed
@@ -363,7 +363,7 @@ handing back — `dotnet run .claude/commands/refactor/comment_census.cs -- $(gi
 ### What `review-after` does NOT remove
 
 - **RED first** — the test is observed failing for the right reason before any production code
-- **The full regression suite** — not just the new test's own `--filter`
+- **The full regression suite** — not just the new test's own filtered run
 - **The two-commit shape** — `feat:`/`test:` for the behaviour, then a separate `docs:` for the
   task-list tick
 - **The test-authoring conventions** in [.agent_instructions/testing.md](../../../.agent_instructions/testing.md) — naming, test doubles, and the conventions the

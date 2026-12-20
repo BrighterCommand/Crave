@@ -43,7 +43,7 @@ both gears:
 
 - **RED first.** Write the test and observe it fail *for the right reason* before any production
   code exists — or, for a characterisation test, under its named mutation (see the RED phase). Ungated is not test-after.
-- **The full regression suite**, not just the new test's own `--filter`.
+- **The full regression suite**, not just the new test's own filtered run.
 - **The two-commit shape**: a `feat:`/`test:` commit for the behaviour, then a separate `docs:`
   commit for any task-list checkbox.
 - **Every test-authoring convention below**, plus the standing ones in

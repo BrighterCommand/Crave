@@ -123,9 +123,7 @@ If user adjusts, update your todo list and ask for confirmation again.
 2. If tests fail, you broke behavior - fix it immediately
 3. If tests pass, structural changes are validated
 
-```bash
-dotnet test
-```
+Use the command `.agent_instructions/build_and_development.md` § *Running Tests* gives for all tests.
 
 **If tests fail:**
 - This means you accidentally changed behavior
@@ -191,9 +189,7 @@ Options:
 
 Run the full test suite again:
 
-```bash
-dotnet test
-```
+Use the command `.agent_instructions/build_and_development.md` § *Running Tests* gives for all tests.
 
 **If tests fail:**
 - Fix the failures

@@ -78,7 +78,7 @@ reason for the shift.
 
 - **RED first** — the test is observed failing *for the right reason* before any production code.
   Ungated is not test-after.
-- **The full regression suite**, not just the new test's own `--filter`.
+- **The full regression suite**, not just the new test's own filtered run.
 - **The two-commit shape** — `feat:`/`test:` for the behaviour, then a separate `docs:` for any
   task-list tick.
 - **Every test-authoring convention** in `.agent_instructions/testing.md` — naming, one test per
@@ -152,6 +152,6 @@ Planned TDD commands:
   private member rather than the public interface) is a sign of speculative code or a design
   problem, not a gap to plug with a test. It runs once the task is GREEN and after any
   `/refactor:tidy-first` refactoring, so it checks the code as it will be committed. The command would
-  collect coverage (`dotnet test --collect:"XPlat Code Coverage"`) for the task's diff and report
+  collect coverage (with the coverage command `.agent_instructions/build_and_development.md` names) for the task's diff and report
   uncovered added lines as findings to remove or redesign, rather than suggesting tests to cover
   them.
