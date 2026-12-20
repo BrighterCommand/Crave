@@ -8,7 +8,7 @@ using System.Text.Json.Nodes;
 // Crave's installer. It copies Crave's tooling into a target repository, where the files are
 // committed, and records what it installed in the target's .crave.lock: the Crave commit, the
 // agents, and a sha256 per file. A re-install never overwrites a file edited since the last install;
-// it reports the drift and writes nothing. See PLAN.md, Architecture 5.
+// it reports the drift and writes nothing. See specs/PLAN.md, Architecture 5.
 //
 //   dotnet run crave.cs -- install --target <repo> [--source <crave>] [--agents claude] [--force]
 //   dotnet run crave.cs -- check --target <repo>

@@ -4,4 +4,4 @@ Shared agentic workflows for BrighterCommand repositories: specifications, TDD, 
 refactoring. They are installed into a project (such as Brighter or Darker) and used from Claude
 Code, OpenCode and Codex.
 
-Work in progress. See [PLAN.md](PLAN.md).
+Work in progress. See [specs/PLAN.md](specs/PLAN.md).
