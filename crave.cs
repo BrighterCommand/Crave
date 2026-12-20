@@ -8,7 +8,7 @@ using System.Text.Json.Nodes;
 // Crave's installer. It copies Crave's tooling into a target repository, where the files are
 // committed, and records what it installed in the target's .crave.lock: the Crave commit, the
 // agents, and a sha256 per file. A re-install never overwrites a file edited since the last install;
-// it reports the drift and writes nothing. See PLAN.md, Architecture 5.
+// it reports the drift and writes nothing. See specs/PLAN.md, Architecture 5.
 //
 //   dotnet run crave.cs -- install --target <repo> [--source <crave>] [--agents claude] [--force]
 //   dotnet run crave.cs -- check --target <repo>
@@ -16,6 +16,11 @@ using System.Text.Json.Nodes;
 // install  plans every change first and applies it only when no file conflicts (or --force).
 //          It installs the content of the source's HEAD commit, never uncommitted edits.
 // check    compares the target's managed files with .crave.lock; for CI.
+//
+// released.txt, in Crave's root, lists paths Crave once shipped and has handed to the projects
+// (one per line, # for comments; a trailing / or a bare directory covers everything under it).
+// When Crave stops shipping such a file, install keeps it in the target and drops it from the lock,
+// even if the project edited it: it is the project's file now.
 //
 // Exit codes: 0 ok, 1 drift or conflict, 2 usage error.
 
@@ -56,6 +61,7 @@ int Install(Options options)
     var commit = Git.Run(source, "rev-parse", "HEAD").Trim();
     var wanted = Git.ReadTree(source, "HEAD", managedDirectories);
     var previous = LockFile.Read(options.Target);
+    var released = Git.ReadReleased(source, "HEAD");
 
     var plan = new List<Change>();
     foreach (var (path, content) in wanted)
@@ -82,6 +88,8 @@ int Install(Options options)
         var actualHash = HashOf(options.Target, path);
         if (actualHash is null)
             plan.Add(new(path, ChangeKind.Forget, null));
+        else if (IsReleased(path, released))
+            plan.Add(new(path, ChangeKind.Release, null));
         else if (actualHash == lockedHash)
             plan.Add(new(path, ChangeKind.Remove, null));
         else
@@ -111,6 +119,9 @@ int Install(Options options)
                 WriteFile(options.Target, change.Path, change.Content);
                 Console.WriteLine($"~ {change.Path} (forced: {change.Reason})");
                 break;
+            case ChangeKind.Release:
+                Console.WriteLine($"= {change.Path} (released to the project: kept, no longer managed)");
+                break;
             case ChangeKind.Remove:
             case ChangeKind.Conflict:
                 RemoveFile(options.Target, change.Path);
@@ -127,7 +138,7 @@ int Install(Options options)
         $"crave: installed {commit[..12]} into {options.Target}: {Count(ChangeKind.Add)} added, " +
         $"{Count(ChangeKind.Update) + (options.Force ? conflicts.Count(c => c.Content is not null) : 0)} updated, " +
         $"{Count(ChangeKind.Remove) + (options.Force ? conflicts.Count(c => c.Content is null) : 0)} removed, " +
-        $"{Count(ChangeKind.Unchanged)} unchanged.");
+        $"{Count(ChangeKind.Unchanged)} unchanged, {Count(ChangeKind.Release)} released.");
     return Ok;
 }
 
@@ -182,6 +193,9 @@ static string ContentHash(byte[] content)
     return Convert.ToHexString(SHA256.HashData(content)).ToLowerInvariant();
 }
 
+static bool IsReleased(string path, IReadOnlyList<string> released) =>
+    released.Any(entry => path == entry.TrimEnd('/') || path.StartsWith(entry.TrimEnd('/') + "/", StringComparison.Ordinal));
+
 static string? HashOf(string root, string path)
 {
     var full = Path.Combine(root, path);
@@ -208,7 +222,7 @@ static void RemoveFile(string root, string path)
         Directory.Delete(directory);
 }
 
-internal enum ChangeKind { Unchanged, Add, Update, Remove, Forget, Conflict }
+internal enum ChangeKind { Unchanged, Add, Update, Remove, Forget, Release, Conflict }
 
 internal sealed record Change(string Path, ChangeKind Kind, byte[]? Content, string? Reason = null);
 
@@ -347,6 +361,24 @@ internal static class Git
         for (var i = 0; i < entries.Count; i++)
             tree[entries[i].Path] = contents[i];
         return tree;
+    }
+
+    public static IReadOnlyList<string> ReadReleased(string repository, string commit)
+    {
+        string text;
+        try
+        {
+            text = Run(repository, "show", $"{commit}:released.txt");
+        }
+        catch (InvalidOperationException)
+        {
+            return [];
+        }
+
+        return text.Split('\n')
+            .Select(line => line.Trim())
+            .Where(line => line.Length > 0 && !line.StartsWith('#'))
+            .ToList();
     }
 
     public static string Run(string directory, params string[] arguments)

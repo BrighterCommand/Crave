@@ -1,0 +1,73 @@
+# Crave — guide for agents
+
+Crave holds the agentic workflows shared by BrighterCommand repositories: specifications, TDD,
+bugfixes, ADRs and refactoring. It installs them into projects such as Brighter and Darker, for
+Claude Code, OpenCode and Codex.
+
+## Start here
+
+1. Read `PROGRESS.md` if it exists. It is local working state, not committed (see below).
+2. Read `specs/PLAN.md`. It holds the plan, the architecture and the decisions made so far, with
+   their reasons. Markers: `[ ]` to do, `[~]` in progress, `[X]` done, `[!]` failed or deferred.
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `.claude/commands/`, `.claude/flows/`, `.claude/test-fixtures/` | The library: what `crave install` copies into projects. Scripts and their tests live beside the commands (`*.cs`, `*_tests.cs`). |
+| `docs/adr/` | ADRs about the tooling, moved from Brighter with their numbers kept. |
+| `crave.cs` | The installer (`install`, `check`). |
+| `released.txt` | Paths Crave has handed to projects. They stay in the project when Crave stops shipping them. |
+| `tests/` | Crave's own tests. They are never installed. |
+| `specs/` | `PLAN.md`, and later any specs for Crave itself. |
+
+Claude Code also loads `.claude/commands` as live skills when working in Crave. Editing a command
+changes both what Crave ships and what is running in your session.
+
+## Build and test
+
+Needs the .NET 10 SDK and git. Run everything from the repository root.
+
+```bash
+dotnet run tests/crave_tests.cs          # installer
+dotnet run tests/use_command_tests.cs    # pins the /tdd:test-first line written into specs
+dotnet run crave.cs -- install --target <repo> [--force]
+dotnet run crave.cs -- check --target <repo>
+```
+
+Most script tests under `.claude/commands/*/*_tests.cs` read Brighter's own files. To run them,
+install into a Brighter checkout and run them from its root, which is what CI does
+(`.github/workflows/script-tests.yml`). Locally, use a throwaway clone:
+
+```bash
+git clone --shared --no-checkout ../Brighter <scratch> && git -C <scratch> checkout --detach origin/master
+dotnet run crave.cs -- install --target <scratch> --force
+(cd <scratch> && dotnet run .claude/commands/spec/spec_text_tests.cs)
+```
+
+`show_me_facts_tests` fails four pinned-diff assertions under Apple's git and passes on Linux.
+Treat CI as the reference.
+
+## Rules
+
+- **Tooling changes happen here.** Brighter's copy is frozen until cutover. Never edit
+  `../Brighter` or `../Darker` directly: install into a scratch clone or a worktree on a branch.
+- **Merge history-carrying PRs with merge commits, never squash.** Crave's history includes the
+  commits extracted from Brighter. A project's `.crave.lock` must name a Crave commit that stays
+  on `main`.
+- **Never change the names that skills write into spec artefacts.** Above all,
+  `` **USE COMMAND**: `/tdd:test-first …` `` keeps that exact form, because specs move between
+  agents and repositories. `tests/use_command_tests.cs` pins it.
+- **Project facts go in the project's `.agent_instructions`, not in a skill.** A skill says "use
+  the test command in `build_and_development.md`"; it does not say `dotnet test`.
+- **Windows contributors use these repositories.** Keep text files LF in git, and don't assume a
+  case-sensitive file system or a POSIX shell in anything a project runs.
+- **Rewrite cross-references by script, never by hand**, and check each one resolves.
+- New tooling ADRs go in `docs/adr/`, numbered above the highest tooling ADR (0097).
+
+## PROGRESS.md
+
+`PROGRESS.md` is listed in `.gitignore`. It holds what a fresh session needs that is not yet in
+this file or a skill: the current branch and task, open PRs and waits, and lessons not yet written
+down. Update it when work stops. Move anything that turns out to be lasting into `AGENTS.md`,
+`specs/PLAN.md` or a skill.

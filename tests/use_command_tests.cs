@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 // Pins the command name that /spec:tasks writes into a spec's TEST tasks. A spec planned in one
 // agent may be implemented in another, and existing specs in Brighter and Darker already carry
 // the line, so the name must stay in its canonical Claude form. Nothing in Crave's build may
-// rewrite it (see PLAN.md, Architecture 3). No test framework: a plain file-based app that reads
+// rewrite it (see specs/PLAN.md, Architecture 3). No test framework: a plain file-based app that reads
 // the files under .claude/commands/, reports one FAIL line per failed assertion and exits 1 when
 // anything failed.
 //

@@ -11,10 +11,13 @@ permissions:
 
 env:
   # Most script tests read Brighter's own files (src/, specs/, docs/adr, its .gitignore) and pinned
-  # commits from its history, so they run inside a Brighter checkout with Crave's tooling copied
+  # commits from its history, so they run inside a Brighter checkout with Crave's tooling installed
   # over it. Bump this ref deliberately; Phase 2 makes the tests self-contained.
   BRIGHTER_REPOSITORY: BrighterCommand/Brighter
   BRIGHTER_REF: 45b5c0597
+  # A Brighter that already has a .crave.lock, for the upgrade test. Until Brighter PR #4900 merges
+  # it exists only on that PR's branch; switch this to master then.
+  BRIGHTER_INSTALLED_REF: crave/install
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
 
@@ -40,11 +43,11 @@ jobs:
         run: dotnet run tests/crave_tests.cs
 
   install-brighter:
-    # Phase 1 pass condition: installing Crave into Brighter changes nothing but .crave.lock.
-    # Phase 2 changes the installed files on purpose; replace this job then.
+    # Upgrades a Brighter that already has a lock to this Crave: install must not need --force,
+    # released paths (released.txt) must stay in Brighter, and check must pass afterwards.
     # On Windows, core.autocrlf=true gives the CRLF working tree a Windows contributor has under
-    # Brighter's `* text=auto`; the install must still adopt every file and check must pass.
-    name: Install into Brighter, zero diff (${{ matrix.os }})
+    # Brighter's `* text=auto`.
+    name: Upgrade Brighter's install (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -65,24 +68,24 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: ${{ env.BRIGHTER_REPOSITORY }}
-          ref: master
-          fetch-depth: 0
+          ref: ${{ env.BRIGHTER_INSTALLED_REF }}
           path: brighter
-      - name: Check out the pinned Brighter commit
-        working-directory: brighter
-        run: git checkout --quiet --detach "$BRIGHTER_REF"
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
-      - name: Install
+      - name: Install without --force
         working-directory: crave
         run: dotnet run crave.cs -- install --target ../brighter
-      - name: Only .crave.lock may change
-        working-directory: brighter
+      - name: Released paths stay in Brighter
+        working-directory: crave
         run: |
-          changes="$(git status --porcelain --untracked-files=all)"
-          echo "$changes"
-          test "$changes" = "?? .crave.lock"
+          grep -v '^#' released.txt | grep . | while read -r path; do
+            echo "checking $path"
+            test -e "../brighter/$path"
+          done
+      - name: Show what changed in Brighter
+        working-directory: brighter
+        run: git status --short --untracked-files=all
       - name: Check
         working-directory: crave
         run: dotnet run crave.cs -- check --target ../brighter
@@ -117,11 +120,9 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
-      - name: Copy Crave's tooling over Brighter's
+      - name: Install Crave's tooling over Brighter's
         run: |
-          for dir in commands flows test-fixtures; do
-            rsync -a --delete "crave/.claude/$dir/" "brighter/.claude/$dir/"
-          done
+          (cd crave && dotnet run crave.cs -- install --target ../brighter --force)
           cp crave/docs/adr/*.md brighter/docs/adr/
       - name: Configure git for tests that commit
         run: |
