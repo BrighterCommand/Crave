@@ -65,7 +65,8 @@ and `../Darker`. Read them by relative path; edit them only in the install phase
    …), project-owned content. Crave ships a stub and a "what this file must answer" description for
    each, creates missing ones, and never overwrites an existing one. Skills refer to the contract
    ("use the test command in `build_and_development.md`") instead of hard-coding project facts.
-   Project-specific commands (`test-infra`, probably `refactor:modules-*`) stay in the project.
+   Project-specific commands (today only Brighter's `test-infra`) stay in the project; Crave hands
+   them over through `released.txt` (see Phase 2).
 7. **AGENTS.md is the shared entry point.** Codex and OpenCode read it; `CLAUDE.md` imports it with
    `@AGENTS.md` and adds Claude-only notes. Crave manages a block between `<!-- crave:begin -->` and
    `<!-- crave:end -->` (TDD review gear rules, skill-name mapping: "`/a:b` in a spec artefact names
@@ -168,10 +169,35 @@ and `../Darker`. Read them by relative path; edit them only in the install phase
 
 ## Phase 2 — Make the library generic
 
-- [ ] Split core skills from project-local ones (`test-infra`, `refactor:modules-*`); local ones stay
+- [X] Split core skills from project-local ones (`test-infra`, `refactor:modules-*`); local ones stay
       in their project and are not installed by Crave.
+      *Survey (2026-12-20):* only `test-infra` is project-local. It drives Brighter's own
+      docker-compose files and transport test suites, and Darker has no infrastructure
+      dependencies, so it needs none. `refactor:modules-*` is **core**: its method is general
+      `.NET` (each `src/*/*.csproj` is a module), and every Brighter mention checked is a worked
+      example in a template block. It is also tied into `spec/README.md`'s shared blocks,
+      `spec_text_tests`, the route resolver and ADRs 0093–0097. Darker gets the whole refactoring
+      family in Phase 3. `spec`, `adr`, `bugfix`, `tdd`, `smells`, `tidy-first` and `tidy-comments`
+      are core.
+      *Done:* `test-infra` is out of Crave and listed in `released.txt`. When Crave stops shipping a
+      released file, `crave install` keeps it in the target and drops it from the lock, even if
+      edited. `bugfix/verify.md` and `refactor/tidy-comments.md` now point at
+      `build_and_development.md`, not `/test-infra:run-tests`. Rehearsed on Brighter's
+      `crave/install`: both files updated, `test-infra` kept, a second install is a no-op, `check`
+      passes, and the script tests pass (show-me: macOS only, as before). For Brighter's Phase 2
+      install, Brighter's `build_and_development.md` should name `/test-infra:run-tests` as its
+      command for infrastructure tests.
 - [ ] Replace Brighter-specific text with references to `.agent_instructions`; write the stubs and
       the contract description for each file.
+      *From the survey:* (1) Brighter rules written into core commands move to `.agent_instructions`:
+      the "Brighter-specific" sections of `spec/review.md` (real databases in integration tests,
+      cross-backend parity), backend parity in `bugfix/fix.md`, "Brighter Calibration" in
+      `refactor/smells.md`, and "Brighter's comment rules" in `refactor/tidy-comments.md`.
+      (2) `dotnet test --filter …` in `spec/implement.md`, `spec/ralph-implement.md`, `bugfix/fix.md`
+      and `refactor/tidy-first.md` becomes a reference to `build_and_development.md`.
+      (3) Brighter-flavoured examples and wording (Kafka DLQ specs, `KafkaConsumer`, "for the Brighter
+      project", the Paramore worked examples in the `modules` template blocks) become neutral,
+      by script, keeping `spec_text_tests`' copies in step.
 - [ ] Move scripts to the neutral path; rewrite references and `allowed-tools` with a script, and
       check every reference resolves to a real skill or file.
 - [ ] Add the explicit "load the `USE COMMAND` skill" step to `spec-implement` and

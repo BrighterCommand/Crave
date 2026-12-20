@@ -1,0 +1,7 @@
+# Paths Crave once shipped and has handed to the projects that use them. When Crave stops shipping
+# a file under one of these paths, `crave install` keeps it in the target and stops managing it.
+# One path per line; a directory covers everything under it.
+
+# Brighter's transport test infrastructure (RabbitMQ, Kafka, Azure Service Bus). Project-specific:
+# it stays in Brighter, which names it in .agent_instructions/build_and_development.md.
+.claude/commands/test-infra/
