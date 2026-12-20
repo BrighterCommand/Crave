@@ -142,8 +142,22 @@ and `../Darker`. Read them by relative path; edit them only in the install phase
       Rename, line-ending, diff-algorithm, attribute and text-conversion settings all leave it
       unchanged, so it is the git build, and the expectation stays as it is. Treat CI as the
       reference.
-- [ ] Installer: copy files, write `.crave.lock`, detect local edits.
-- [ ] Install into Brighter. Pass: zero diff apart from `.crave.lock`.
+- [X] Installer: copy files, write `.crave.lock`, detect local edits.
+      *Done:* `crave.cs`. Run it as `dotnet run crave.cs -- install --target <repo> [--force]` or
+      `… check --target <repo>`. It installs the files under `.claude/{commands,flows,test-fixtures}`
+      in Crave's HEAD commit, read from git objects, so uncommitted edits and line-ending settings
+      never leak in. It plans every change first and writes nothing if any file would lose a local
+      edit. It removes a file Crave dropped only if that file was not edited. The lock is stable
+      JSON: commit, agents and a sha256 per file, with no timestamps. Exit codes: 0 ok, 1 drift,
+      2 usage. `tests/crave_tests.cs` has 18 rows, checked against two broken versions of the
+      installer.
+      *Not yet:* on a Windows checkout with `* text=auto`, files are CRLF on disk and `check` would
+      report them as edited. Normalise line endings when hashing if Windows contributors need it.
+- [~] Install into Brighter. Pass: zero diff apart from `.crave.lock`.
+      *Rehearsed:* on a fresh clone of Brighter `master` (`45b5c0597`) all 858 files were adopted
+      unchanged, only `.crave.lock` is new, and `check` passes. CI repeats this in the
+      `install-brighter` job. Still to do: the real install into Brighter, which commits
+      `.crave.lock` there after the freeze.
 
 ## Phase 2 — Make the library generic
 
