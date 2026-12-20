@@ -220,6 +220,46 @@ Row("a file Crave dropped is removed when the target did not edit it", t =>
     t.Equal("lock entry dropped", t.Lock(target)?["files"]?[".claude/commands/spec/old.md"], null);
 });
 
+Row("a released file Crave dropped is handed to the project: kept, and dropped from the lock", t =>
+{
+    var source = t.Source(new()
+    {
+        [".claude/commands/spec/new.md"] = "new\n",
+        [".claude/commands/test-infra/run-tests.md"] = "run\n",
+        [".claude/commands/test-infra/README.md"] = "readme\n",
+    });
+    var target = t.Target();
+    t.ExitCode(t.Install(source, target), Ok);
+    File.WriteAllText(Path.Combine(target, ".claude/commands/test-infra/README.md"), "edited by the project\n");
+    source.Remove(".claude/commands/test-infra/run-tests.md");
+    source.Remove(".claude/commands/test-infra/README.md");
+    source.Commit(new() { ["released.txt"] = "# handed to the project\n.claude/commands/test-infra/\n" });
+
+    var run = t.Install(source, target);
+
+    t.ExitCode(run, Ok);
+    t.FileEquals(target, ".claude/commands/test-infra/run-tests.md", "run\n");
+    t.FileEquals(target, ".claude/commands/test-infra/README.md", "edited by the project\n");
+    t.OutputContains(run, ".claude/commands/test-infra/run-tests.md");
+    t.Equal("lock entry dropped", t.Lock(target)?["files"]?[".claude/commands/test-infra/run-tests.md"], null);
+    t.Equal("lock entry dropped", t.Lock(target)?["files"]?[".claude/commands/test-infra/README.md"], null);
+    t.ExitCode(t.Run("check", "--target", target), Ok);
+});
+
+Row("released paths match by directory, not by name prefix", t =>
+{
+    var source = t.Source(new() { [".claude/commands/test-infra-extra/a.md"] = "a\n" });
+    var target = t.Target();
+    t.ExitCode(t.Install(source, target), Ok);
+    source.Remove(".claude/commands/test-infra-extra/a.md");
+    source.Commit(new() { ["released.txt"] = ".claude/commands/test-infra/\n" });
+
+    var run = t.Install(source, target);
+
+    t.ExitCode(run, Ok);
+    t.Missing(target, ".claude/commands/test-infra-extra/a.md");
+});
+
 Row("a file Crave dropped is kept and reported when the target edited it", t =>
 {
     var source = t.Source(new()
