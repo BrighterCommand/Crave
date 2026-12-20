@@ -419,6 +419,213 @@ Row("an install refused for a conflict creates no contract file", t =>
     t.Missing(target, ".agent_instructions/testing.md");
 });
 
+const string Stub = "contract/agent_instructions/testing.md";
+const string Contract = ".agent_instructions/testing.md";
+static string Section(string name, string body) => $"<!-- crave:begin {name} -->\n{body}<!-- crave:end {name} -->\n";
+static string Template(string gate) => "# Testing\n\n## TDD Style\n\n" + Section("tdd-gate", gate) + "\nAnswer: what tests do you write?\n";
+
+Row("creating a contract file records its Crave sections in the lock", t =>
+{
+    var source = t.Source(new() { [Stub] = Template("Use test-first.\n") });
+    var target = t.Target();
+
+    var run = t.Install(source, target);
+
+    t.ExitCode(run, Ok);
+    t.FileEquals(target, Contract, Template("Use test-first.\n"));
+    t.Equal("section hash", t.Lock(target)?["sections"]?[Contract]?["tdd-gate"]?.GetValue<string>(),
+        Sha256(Section("tdd-gate", "Use test-first.\n")));
+    t.Equal("not a managed file", t.Lock(target)?["files"]?[Contract], null);
+});
+
+Row("re-install updates an unedited Crave section and keeps the project's text", t =>
+{
+    var source = t.Source(new() { [Stub] = Template("v1\n") });
+    var target = t.Target();
+    t.ExitCode(t.Install(source, target), Ok);
+    var projectText = "# Testing\n\n## TDD Style\n\n" + Section("tdd-gate", "v1\n") + "\nWe write developer tests.\n";
+    File.WriteAllText(Path.Combine(target, Contract), projectText);
+    source.Commit(new() { [Stub] = Template("v2\n") });
+
+    var run = t.Install(source, target);
+
+    t.ExitCode(run, Ok);
+    t.FileEquals(target, Contract, projectText.Replace("v1\n", "v2\n"));
+    t.OutputContains(run, "tdd-gate");
+    t.Equal("section hash", t.Lock(target)?["sections"]?[Contract]?["tdd-gate"]?.GetValue<string>(), Sha256(Section("tdd-gate", "v2\n")));
+});
+
+Row("an edited Crave section is a conflict; --force replaces only that section", t =>
+{
+    var source = t.Source(new() { [Stub] = Template("v1\n") });
+    var target = t.Target();
+    t.ExitCode(t.Install(source, target), Ok);
+    var edited = "# Testing\n\n## TDD Style\n\n" + Section("tdd-gate", "edited\n") + "\nWe write developer tests.\n";
+    File.WriteAllText(Path.Combine(target, Contract), edited);
+    source.Commit(new() { [Stub] = Template("v2\n") });
+
+    var refused = t.Install(source, target);
+
+    t.ExitCode(refused, Drift);
+    t.OutputContains(refused, "tdd-gate");
+    t.FileEquals(target, Contract, edited);
+
+    var forced = t.Install(source, target, "--force");
+
+    t.ExitCode(forced, Ok);
+    t.FileEquals(target, Contract, edited.Replace("edited\n", "v2\n"));
+});
+
+Row("a new Crave section is inserted after its heading in an adopted file", t =>
+{
+    var source = t.Source(new() { [Stub] = Template("gate\n") });
+    var target = t.Target();
+    t.ExitCode(t.Install(source, target), Ok);
+    var withGear = Template("gate\n") + "\n## The review gear\n\n" + Section("gear", "Default: review-before.\n") + "\nAnswer: any limits?\n";
+    File.WriteAllText(Path.Combine(target, Contract), Template("gate\n") + "\n## The review gear\n\nNo limits.\n");
+    source.Commit(new() { [Stub] = withGear });
+
+    var run = t.Install(source, target);
+
+    t.ExitCode(run, Ok);
+    t.FileEquals(target, Contract, Template("gate\n") + "\n## The review gear\n\n" + Section("gear", "Default: review-before.\n") + "\nNo limits.\n");
+});
+
+Row("a Crave section the project deleted is reported and restored", t =>
+{
+    var source = t.Source(new() { [Stub] = Template("gate\n") });
+    var target = t.Target();
+    t.ExitCode(t.Install(source, target), Ok);
+    File.WriteAllText(Path.Combine(target, Contract), "# Testing\n\n## TDD Style\n\nWe write developer tests.\n");
+
+    var check = t.Run("check", "--target", target);
+    t.ExitCode(check, Drift);
+    t.OutputContains(check, "tdd-gate");
+
+    var run = t.Install(source, target);
+
+    t.ExitCode(run, Ok);
+    t.FileEquals(target, Contract, "# Testing\n\n## TDD Style\n\n" + Section("tdd-gate", "gate\n") + "\nWe write developer tests.\n");
+});
+
+Row("a Crave section Crave dropped is removed when unedited, and a conflict when edited", t =>
+{
+    var both = Template("gate\n") + "\n" + Section("old", "old rule\n");
+    var source = t.Source(new() { [Stub] = both });
+    var target = t.Target();
+    t.ExitCode(t.Install(source, target), Ok);
+    source.Commit(new() { [Stub] = Template("gate\n") });
+
+    var run = t.Install(source, target);
+
+    t.ExitCode(run, Ok);
+    t.FileEquals(target, Contract, Template("gate\n") + "\n");
+    t.Equal("lock entry dropped", t.Lock(target)?["sections"]?[Contract]?["old"], null);
+
+    var edited = t.Target();
+    t.ExitCode(t.Install(source, edited), Ok);
+    File.WriteAllText(Path.Combine(edited, Contract), both);
+    source.Commit(new() { [Stub] = both });
+    t.ExitCode(t.Install(source, edited), Ok);
+    File.WriteAllText(Path.Combine(edited, Contract), both.Replace("old rule", "old rule, edited"));
+    source.Commit(new() { [Stub] = Template("gate\n") });
+
+    var refused = t.Install(source, edited);
+
+    t.ExitCode(refused, Drift);
+    t.OutputContains(refused, "old");
+});
+
+Row("an existing file with no Crave markers is left alone and reported as not adopted", t =>
+{
+    var source = t.Source(new() { [Stub] = Template("gate\n") });
+    var target = t.Target(new() { [Contract] = "# Testing\n\nOur own rules.\n" });
+
+    var run = t.Install(source, target);
+
+    t.ExitCode(run, Ok);
+    t.FileEquals(target, Contract, "# Testing\n\nOur own rules.\n");
+    t.OutputContains(run, "not adopted");
+    t.Equal("no lock entry", t.Lock(target)?["sections"]?[Contract], null);
+    t.ExitCode(t.Run("check", "--target", target), Ok);
+});
+
+Row("an adopted file whose Crave sections match is recorded without changes", t =>
+{
+    var source = t.Source(new() { [Stub] = Template("gate\n") });
+    var adopted = "# Testing\n\n## TDD Style\n\n" + Section("tdd-gate", "gate\n") + "\nOur own rules.\n";
+    var target = t.Target(new() { [Contract] = adopted });
+
+    var run = t.Install(source, target);
+
+    t.ExitCode(run, Ok);
+    t.FileEquals(target, Contract, adopted);
+    t.Equal("section hash", t.Lock(target)?["sections"]?[Contract]?["tdd-gate"]?.GetValue<string>(), Sha256(Section("tdd-gate", "gate\n")));
+});
+
+Row("an adopted file whose Crave section differs from Crave's and was never installed is a conflict", t =>
+{
+    var source = t.Source(new() { [Stub] = Template("gate\n") });
+    var target = t.Target(new() { [Contract] = "# Testing\n\n" + Section("tdd-gate", "our gate\n") });
+
+    t.ExitCode(t.Install(source, target), Drift);
+});
+
+Row("updating a Crave section in a CRLF file keeps CRLF", t =>
+{
+    var source = t.Source(new() { [Stub] = Template("v1\n") });
+    var target = t.Target();
+    t.ExitCode(t.Install(source, target), Ok);
+    File.WriteAllText(Path.Combine(target, Contract), Template("v1\n").Replace("\n", "\r\n"));
+    source.Commit(new() { [Stub] = Template("v2\n") });
+
+    var run = t.Install(source, target);
+
+    t.ExitCode(run, Ok);
+    t.FileEquals(target, Contract, Template("v2\n").Replace("\n", "\r\n"));
+});
+
+Row("check fails on an edited Crave section and passes on edited project text", t =>
+{
+    var source = t.Source(new() { [Stub] = Template("gate\n") });
+    var target = t.Target();
+    t.ExitCode(t.Install(source, target), Ok);
+
+    File.WriteAllText(Path.Combine(target, Contract), Template("gate\n").Replace("Answer: what tests do you write?", "Developer tests."));
+    t.ExitCode(t.Run("check", "--target", target), Ok);
+
+    File.WriteAllText(Path.Combine(target, Contract), Template("edited\n"));
+    var run = t.Run("check", "--target", target);
+    t.ExitCode(run, Drift);
+    t.OutputContains(run, "tdd-gate");
+});
+
+Row("malformed Crave markers are refused, even with --force", t =>
+{
+    var source = t.Source(new() { [Stub] = Template("gate\n") });
+    var target = t.Target(new() { [Contract] = "# Testing\n\n<!-- crave:begin tdd-gate -->\nno end\n" });
+
+    var run = t.Install(source, target, "--force");
+
+    t.ExitCode(run, Drift);
+    t.OutputContains(run, Contract);
+    t.FileEquals(target, Contract, "# Testing\n\n<!-- crave:begin tdd-gate -->\nno end\n");
+});
+
+Row("a lock written before sections existed is still read", t =>
+{
+    var source = t.Source(new() { [".claude/commands/spec/new.md"] = "new\n", [Stub] = Template("gate\n") });
+    var target = t.Target();
+    t.ExitCode(t.Install(source, target), Ok);
+    var lockPath = Path.Combine(target, ".crave.lock");
+    var old = JsonNode.Parse(File.ReadAllText(lockPath))!.AsObject();
+    old.Remove("sections");
+    File.WriteAllText(lockPath, old.ToJsonString());
+
+    t.ExitCode(t.Run("check", "--target", target), Ok);
+    t.ExitCode(t.Install(source, target), Ok);
+});
+
 Row("check passes on an untouched install", t =>
 {
     var source = t.Source(new() { [".claude/commands/spec/new.md"] = "new\n" });

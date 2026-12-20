@@ -64,6 +64,33 @@ foreach (var stub in stubs.Order(StringComparer.Ordinal))
         failures.Add($"{stub}: must start with a '# ' title");
     if (!lines.Any(line => line.StartsWith(StubNote, StringComparison.Ordinal)))
         failures.Add($"{stub}: must carry the note starting '{StubNote}'");
+
+    // Crave sections (Architecture 12): each begin has a matching end, none nest, no name repeats.
+    // A malformed stub would make every install fail.
+    string? open = null;
+    var names = new HashSet<string>(StringComparer.Ordinal);
+    for (var i = 0; i < lines.Length; i++)
+    {
+        var marker = Regex.Match(lines[i], @"^<!-- crave:(begin|end) (\S+) -->$");
+        if (!marker.Success)
+        {
+            if (lines[i].Contains("crave:begin") || lines[i].Contains("crave:end"))
+                failures.Add($"{stub}:{i + 1}: a Crave marker must be a whole line, '<!-- crave:begin <name> -->'");
+            continue;
+        }
+
+        var (kind, name) = (marker.Groups[1].Value, marker.Groups[2].Value);
+        if (!Regex.IsMatch(name, "^[a-z0-9][a-z0-9-]*$"))
+            failures.Add($"{stub}:{i + 1}: section name '{name}' must be lowercase kebab-case");
+        if (kind == "begin" && (open is not null || !names.Add(name)))
+            failures.Add($"{stub}:{i + 1}: section '{name}' nests inside another or repeats");
+        if (kind == "end" && open != name)
+            failures.Add($"{stub}:{i + 1}: crave:end {name} does not close the open section");
+        open = kind == "begin" ? name : null;
+    }
+
+    if (open is not null)
+        failures.Add($"{stub}: section '{open}' has no crave:end");
 }
 
 foreach (var (file, heading) in citedHeadings)

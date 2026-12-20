@@ -97,6 +97,45 @@ and `../Darker`. Read them by relative path; edit them only in the install phase
     to change itself, and which tools build and test it, emerges as we work rather than being
     decided up front. (When working in Crave, Claude Code already loads Crave's
     `.claude/commands`, so its own skills are live here.)
+12. **Contract files are templates with Crave sections and project sections.** Some contract text
+    is Crave's method, not the project's: the TDD gate in `testing.md`, the ADR schema in
+    `adr_frontmatter.md`. Copied into each project, it would drift. So a contract file is a
+    template in which Crave owns some sections and the project owns the rest.
+    - **What goes where.** A Crave section holds only what an agent needs when no skill is
+      running, for example "always use `/tdd:test-first`; the gate is armed by default", or a
+      schema a script parses. What only a skill needs (the review-gear mechanics) stays in the
+      skill. A skill that depends on a Crave section names the contract file it lives in, so the
+      agent loads it. Keeping sections small keeps updates from colliding with project text.
+    - **Markers and hashes.** A Crave section sits between `<!-- crave:begin <name> -->` and
+      `<!-- crave:end <name> -->`; the name lets an update find it. Its sha256 (text normalised to
+      LF, as for files) goes in `.crave.lock` under `sections`, keyed by file and name, not in the
+      marker. The AGENTS.md block (Architecture 7) is a Crave section of the same kind.
+    - **Install and update, per section, with the rules used for whole files.** Unchanged since
+      the last install: replace it with Crave's version. Edited: a conflict, written only with
+      `--force`; the message says to move the edit into a project section. New in Crave: insert
+      it at the place the template gives (after a named heading), or at the end. Dropped by
+      Crave: remove it if unedited. Deleted by the project: report it, and restore it on install.
+      Project sections are never touched. No three-way merge is needed, because only Crave edits
+      a Crave section. This is how Crave ships changes to its method, for example after a model
+      update.
+    - **Two levels of check.** Crave sections must be present and match the lock. In project
+      sections, only the headings that skills cite must exist (`tests/contract_tests.cs` checks
+      the templates; the project check below checks the project's files).
+    - **A check the project runs itself.** The check is a C# file-based program installed into
+      the project and recorded in its lock, for example `.agents/crave/check.cs`, run as
+      `dotnet run .agents/crave/check.cs`. It reads only `.crave.lock` and the working tree, so a
+      contributor or the project's CI needs no Crave checkout. It checks whole files, Crave
+      sections and cited headings. `crave check` runs the installed program, so there is one
+      implementation; Phase 5's CI check uses it.
+    - **Adopting an existing file is a guided walk, not an install step.** Brighter's and
+      Darker's contract files have no markers, and their text overlaps what Crave's sections
+      will say. The installer cannot map prose onto sections; an agent working with a person can.
+      Adoption starts from Crave's template, with its Crave sections in place, and proposes the
+      project sections from what the existing file says today. It flags the existing text that
+      a Crave section now covers, so the person decides what to drop. The person approves each
+      file, and the result is committed in a reviewed PR. The adoption skill is Crave's own tool
+      and is not installed into projects (for example `.claude/skills/crave-adopt/`, outside the
+      directories the installer copies). Once a file is adopted, normal installs update it.
 
 ## Phase 0 — Decisions and spikes
 
@@ -221,9 +260,26 @@ and `../Darker`. Read them by relative path; edit them only in the install phase
       file the library names has a stub and that cited headings exist. Rehearsed: an empty repo
       gets all nine, Brighter `master` and Darker get none, and Brighter's upgrade still needs no
       `--force`. CI now fails if the upgrade touches Brighter's `.agent_instructions`.
-      *Later:* some contract content is Crave's method, not the project's (the TDD gate and review
-      gear in `testing.md`, the ADR schema). Copies in each project will drift; the managed
-      AGENTS.md block is the likely home for it.
+      *Next:* some contract content is Crave's method, not the project's (the TDD gate in
+      `testing.md`, the ADR schema). Architecture 12 makes it Crave sections of the templates.
+- [ ] Crave sections in contract files (Architecture 12). Do this before moving Brighter's rules
+      into the contract, so the section boundaries exist first:
+      - [X] Lock format: `sections`, keyed by file and section name. The reader still accepts a
+            lock without it.
+      - [X] Installer: install, update, conflict, insert, remove and restore Crave sections in a
+            contract file; never touch project sections. Test rows for each.
+            *Done:* 13 rows in `tests/crave_tests.cs` (42 in all). A file with no markers and no
+            lock entry is reported as not adopted and left alone. Malformed markers stop the
+            install even with `--force`. Line endings are kept: a CRLF file stays CRLF. `crave
+            check` checks the locked sections for now; it moves into the project check next.
+            `tests/contract_tests.cs` checks the stubs' markers are well formed.
+      - [ ] The project check, `.agents/crave/check.cs`, installed and locked; `crave check` runs
+            it. It checks files, Crave sections and cited headings.
+      - [ ] Split the `testing.md` and `adr_frontmatter.md` templates into Crave sections and
+            project sections; point the skills that depend on them at the file.
+      - [ ] The adoption skill: from Crave's template, propose project sections from a project's
+            existing file and flag text a Crave section now covers. Walk Brighter's adoption
+            with the user (part of the Brighter install below).
 - [ ] Replace Brighter-specific text with references to `.agent_instructions`.
       *From the survey:* (1) Brighter rules written into core commands move to `.agent_instructions`:
       the "Brighter-specific" sections of `spec/review.md` (real databases in integration tests,
