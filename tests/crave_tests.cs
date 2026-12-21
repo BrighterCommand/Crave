@@ -353,6 +353,42 @@ Row("a real edit to a CRLF text file is still an edit", t =>
     t.ExitCode(t.Run("check", "--target", target), Drift);
 });
 
+Row("install creates a missing root contract file (AGENTS.md, CLAUDE.md) from contract/root", t =>
+{
+    var source = t.Source(new()
+    {
+        [".claude/commands/spec/new.md"] = "new\n",
+        ["contract/root/AGENTS.md"] = "# AGENTS.md\n<!-- crave:begin workflow -->\nuse the skills\n<!-- crave:end workflow -->\n",
+        ["contract/root/CLAUDE.md"] = "# CLAUDE.md\n<!-- crave:begin import-agents -->\n@AGENTS.md\n<!-- crave:end import-agents -->\n",
+    });
+    var target = t.Target();
+
+    var run = t.Install(source, target);
+
+    t.ExitCode(run, Ok);
+    t.FileEquals(target, "AGENTS.md", "# AGENTS.md\n<!-- crave:begin workflow -->\nuse the skills\n<!-- crave:end workflow -->\n");
+    t.FileEquals(target, "CLAUDE.md", "# CLAUDE.md\n<!-- crave:begin import-agents -->\n@AGENTS.md\n<!-- crave:end import-agents -->\n");
+    t.Missing(target, "root/AGENTS.md");
+    t.Equal("lock section", t.Lock(target)?["sections"]?["AGENTS.md"]?["workflow"]?.GetValue<string>(), Sha256(Section("workflow", "use the skills\n")));
+    t.ExitCode(t.Run("check", "--target", target), Ok);
+});
+
+Row("install leaves an existing root file without Crave markers alone, as not adopted", t =>
+{
+    var source = t.Source(new()
+    {
+        [".claude/commands/spec/new.md"] = "new\n",
+        ["contract/root/CLAUDE.md"] = "# CLAUDE.md\n<!-- crave:begin import-agents -->\n@AGENTS.md\n<!-- crave:end import-agents -->\n",
+    });
+    var target = t.Target(new() { ["CLAUDE.md"] = "# The project's own notes\n" });
+
+    var run = t.Install(source, target);
+
+    t.ExitCode(run, Ok);
+    t.FileEquals(target, "CLAUDE.md", "# The project's own notes\n");
+    t.OutputContains(run, "CLAUDE.md (not adopted");
+});
+
 Row("install creates a missing contract file from its stub and leaves it out of the lock", t =>
 {
     var source = t.Source(new()
