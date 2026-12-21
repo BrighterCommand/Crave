@@ -25,6 +25,13 @@ so it cannot write `bugfix.md` or prompt the user. The sub-agent RETURNS the tri
 the **main agent** owns all user interaction and bookkeeping (directory setup, `gh`, branch,
 writing the file). See `.claude/commands/bugfix/README.md` → "Sub-agents & model policy".
 
+**The hand-off is required, however small the bug looks.** The user asked for it: the hypothesis comes
+from a reader with no view of the cause yet, which cannot edit code while it looks. So do not read
+the suspect code, trace it or form your own hypothesis before the sub-agent returns; that is the
+work being handed off. A general preference for doing small tasks yourself does not apply here.
+If the `Agent` tool or the `Plan` type is unavailable, say so and ask the user whether to go on
+without it. Never skip it silently.
+
 ### Step 1: Setup Bug Directory
 
 1. Create `bugfixes/` if it doesn't exist: `mkdir -p bugfixes`
