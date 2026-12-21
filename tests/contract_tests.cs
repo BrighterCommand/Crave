@@ -9,6 +9,7 @@ using System.Text.RegularExpressions;
 
 string[] library = [".claude", ".agents/crave"];
 const string Stubs = "contract/agent_instructions";
+const string RootStubs = "contract/root";
 const string StubNote = "> **Stub from Crave.**";
 
 // Files the library may name that are not part of the contract. Empty: no core skill depends on a
@@ -19,7 +20,7 @@ string[] projectOnly = [];
 // project's check enforces them there; here, every stub must have the headings listed for it.
 const string RequiredHeadings = "contract/required_headings.txt";
 
-if (!Directory.Exists(Stubs) || !library.All(Directory.Exists) || !File.Exists(RequiredHeadings))
+if (!Directory.Exists(Stubs) || !Directory.Exists(RootStubs) || !library.All(Directory.Exists) || !File.Exists(RequiredHeadings))
 {
     Console.WriteLine($"FAIL setup: {Stubs}, {string.Join(", ", library)} or {RequiredHeadings} not found; run from the repository root");
     return 1;
@@ -53,9 +54,11 @@ foreach (var entry in projectOnly)
         failures.Add($"{entry} is listed as project-only but nothing names it any more; remove it from the list");
 }
 
-foreach (var stub in stubs.Order(StringComparer.Ordinal))
+var stubPaths = Directory.GetFiles(Stubs, "*.md").Concat(Directory.GetFiles(RootStubs, "*.md"))
+    .Select(path => path.Replace('\\', '/'));
+foreach (var stub in stubPaths.Order(StringComparer.Ordinal))
 {
-    var lines = File.ReadAllLines(Path.Combine(Stubs, stub!));
+    var lines = File.ReadAllLines(stub);
     if (lines.Length == 0 || !lines[0].StartsWith("# ", StringComparison.Ordinal))
         failures.Add($"{stub}: must start with a '# ' title");
     if (!lines.Any(line => line.StartsWith(StubNote, StringComparison.Ordinal)))

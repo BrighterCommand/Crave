@@ -9,7 +9,9 @@ that contract: which files a project must have, and what each must answer.
 
 ## How the installer treats it
 
-- `contract/agent_instructions/<file>.md` is the stub for `.agent_instructions/<file>.md`.
+- `contract/agent_instructions/<file>.md` is the stub for `.agent_instructions/<file>.md`, and
+  `contract/root/<file>.md` the stub for `<file>.md` at the repository's root: `AGENTS.md` and
+  `CLAUDE.md` (Architecture 7 in `specs/PLAN.md`).
 - `crave install` creates each contract file the project lacks, from its stub, and says so.
 - The files are the project's: they are not among the lock's `files`, and install never overwrites
   one, even with `--force`.
@@ -49,6 +51,16 @@ the project must answer. Keep the headings: skills cite some of them by name (li
 | `dependency_management.md` | How package versions are managed and when a dependency may be added. | No skill yet; agents working in the project |
 | `project_structure.md` | The repository layout, test framework and supported targets. | No skill yet; agents working in the project |
 | `skills_overview.md` | Which skills the project uses, its local skills, and where the rules each enforces live. | No skill yet; agents and contributors |
+
+## The root files
+
+| File | What it holds | Crave sections |
+|---|---|---|
+| `AGENTS.md` | The shared entry point for every agent. Codex and OpenCode read it; Claude Code reads it through `CLAUDE.md`. | `workflow`: the test-first gate, approvals, how a command in a spec artefact names a skill (`/a:b` is `a:b` in Claude Code, `a-b` elsewhere), and where project facts live. The project adds what the project is and what an agent must know beyond `.agent_instructions`. |
+| `CLAUDE.md` | Claude Code's entry point. | `import-agents`: `@AGENTS.md`. The project adds notes only Claude Code needs. |
+
+A project that already has either file, without Crave markers, is reported as not adopted and left
+alone, like any other contract file. Moving its text into the template is an adoption walk.
 
 A project may keep other files in `.agent_instructions/`. Brighter has `box_provisioning.md` and
 `generated_tests.md`; they are not part of the contract, and no core skill may depend on them.

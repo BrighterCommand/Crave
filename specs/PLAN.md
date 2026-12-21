@@ -370,7 +370,15 @@ and `../Darker`. Read them by relative path; edit them only in the install phase
       in `review-after`. Both name the form per agent (Skill tool `a:b`, OpenCode `a-b`, Codex
       `$a-b`) and fall back to reading the skill's file. Until Phase 4 generates per-agent files,
       the rendering is listed rather than chosen at install.
-- [ ] Add the managed AGENTS.md block and the `CLAUDE.md` → `@AGENTS.md` import.
+- [X] Add the managed AGENTS.md block and the `CLAUDE.md` → `@AGENTS.md` import.
+      *Done:* `contract/root/` holds templates for `AGENTS.md` (Crave section `workflow`: the
+      test-first gate, approvals, the `/a:b` → `a:b` / `a-b` skill-name mapping, where project
+      facts live) and `CLAUDE.md` (Crave section `import-agents`: `@AGENTS.md`). The installer
+      treats them as contract files at the root: it creates them when missing, keeps their Crave
+      sections current once adopted, and reports an unmarked existing file as not adopted.
+      Brighter and Darker both have a `CLAUDE.md`, and Brighter an `AGENTS.md`, so each adopts
+      them with a walk; Brighter's `CLAUDE.md` holds the gate and gear text the `workflow`
+      section and `testing.md` now cover.
 - [ ] Install into Brighter; review the diff. Smoke test one spec end to end and one bugfix end to
       end.
 

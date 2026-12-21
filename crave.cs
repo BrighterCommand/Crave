@@ -25,7 +25,8 @@ using System.Text.RegularExpressions;
 // even if the project edited it: it is the project's file now.
 //
 // contract/agent_instructions/, in Crave's root, holds a stub for each file of the
-// .agent_instructions contract (see contract/README.md). install creates any contract file the
+// .agent_instructions contract, and contract/root/ a stub for each contract file at the
+// repository's root, AGENTS.md and CLAUDE.md (see contract/README.md). install creates any contract file the
 // target lacks from its stub. Contract files are the project's, so they are not in the lock's
 // files, and install never overwrites one. A stub may hold Crave sections, between
 // `<!-- crave:begin <name> -->` and `<!-- crave:end <name> -->` lines: those are Crave's, and the
@@ -44,8 +45,8 @@ using System.Text.RegularExpressions;
 const int Ok = 0;
 const int Drift = 1;
 const int Usage = 2;
-const string ContractStubs = "contract/agent_instructions";
 const string ContractTarget = ".agent_instructions";
+(string Stubs, string Target)[] contractRoots = [("contract/agent_instructions", ContractTarget + "/"), ("contract/root", "")];
 const string RequiredHeadings = "contract/required_headings.txt";
 const string ProjectCheck = ".agents/crave/check.cs";
 
@@ -82,8 +83,10 @@ int Install(Options options)
     var wanted = Git.ReadTree(source, "HEAD", managedDirectories);
     var previous = LockFile.Read(options.Target);
     var released = Git.ReadReleased(source, "HEAD");
-    var templates = Git.ReadTree(source, "HEAD", [ContractStubs])
-        .ToDictionary(pair => ContractTarget + pair.Key[ContractStubs.Length..], pair => pair.Value, StringComparer.Ordinal);
+    var templates = contractRoots
+        .SelectMany(root => Git.ReadTree(source, "HEAD", [root.Stubs])
+            .Select(pair => (Path: root.Target + pair.Key[(root.Stubs.Length + 1)..], Content: pair.Value)))
+        .ToDictionary(pair => pair.Path, pair => pair.Content, StringComparer.Ordinal);
     var contracts = templates.Keys.Union(previous.Sections.Keys)
         .Order(StringComparer.Ordinal)
         .Select(path => ContractPlan.Make(options.Target, path, templates.GetValueOrDefault(path),
