@@ -346,7 +346,7 @@ fails, you broke behaviour: fix it.
 
 ## The modules flow
 
-The `refactor-modules` flow takes a proposed change to a project's module boundaries from a measured survey of the tree, through an evaluated suggestion and an approval gate, into the ordinary `design`, `tasks` and implementation steps, and then checks the finished change against the baseline it started from. Its seven `/refactor:modules-*` commands carry the spec along the route that `.claude/flows/refactor-modules.flow` defines.
+The `refactor-modules` flow takes a proposed change to a project's module boundaries from a measured survey of the tree, through an evaluated suggestion and an approval gate, into the ordinary `design`, `tasks` and implementation steps, and then checks the finished change against the baseline it started from. Its seven `/refactor:modules-*` commands carry the spec along the route that `.agents/crave/flows/refactor-modules.flow` defines.
 
 Every number the flow states comes from the measurement record; the commands judge, the script counts.
 
@@ -376,7 +376,7 @@ flowchart TD
 
 ### The slip
 
-Each run keeps its state in an ordinary spec directory, `specs/NNNN-modules-{slug}/`, which carries a `.flow` slip for the flow `refactor-modules`. The flow is defined once, in `.claude/flows/refactor-modules.flow`:
+Each run keeps its state in an ordinary spec directory, `specs/NNNN-modules-{slug}/`, which carries a `.flow` slip for the flow `refactor-modules`. The flow is defined once, in `.agents/crave/flows/refactor-modules.flow`:
 
 | Step | Kind | Producer | Artefacts | Marker | Marker-writer |
 | --- | --- | --- | --- | --- | --- |
@@ -392,7 +392,7 @@ hand-off: /spec:implement
 detour: /refactor:modules-check @ hand-off -> hand-off
 ```
 
-`evaluation` is a flow-specific artefact kind, so `.claude/flows/approvals.md` gains the row `| evaluation | (empty) |`: approving an evaluation runs no sub-flow. Past `tasks.md` the existing commands work unchanged: `/spec:approve`, `/spec:review`, `/spec:implement`, `/spec:ralph-implement`, `/spec:gear`, `/spec:status` and `/spec:show-me`.
+`evaluation` is a flow-specific artefact kind, so `.agents/crave/flows/approvals.md` gains the row `| evaluation | (empty) |`: approving an evaluation runs no sub-flow. Past `tasks.md` the existing commands work unchanged: `/spec:approve`, `/spec:review`, `/spec:implement`, `/spec:ralph-implement`, `/spec:gear`, `/spec:status` and `/spec:show-me`.
 
 ### The flow check
 
@@ -427,13 +427,13 @@ Each of `/refactor:modules-evaluate`, `/refactor:modules-approve`, `/refactor:mo
 1. When `{out}` lies under `.work/modules/`, prepare the working directory before the script runs:
    1. `mkdir -p .work/modules`
    2. If `test -f .work/.gitignore` fails, write `.work/.gitignore` holding the single line `*`. An existing `.work/.gitignore` is left as it is.
-2. Run `dotnet run .claude/commands/refactor/modules_measure.cs -- --root . --out {out}` from the repository root.
+2. Run `dotnet run .agents/crave/scripts/refactor/modules_measure.cs -- --root . --out {out}` from the repository root.
 3. Map the outcome:
    - Exit `0`: read the record with Grep, one entry per line.
    - Exit `3`: print `No src modules found: ./src/*/*.csproj matched nothing.` and stop.
    - Any other exit, or a record that does not parse: print the following and stop, with `{command}` the command's name and `{outcome}` as below:
 
-`{command} could not run the measurement script (.claude/commands/refactor/modules_measure.cs): {outcome}. This is a tooling fault, not a fault in the tree — re-run after restoring the script or the .NET SDK.`
+`{command} could not run the measurement script (.agents/crave/scripts/refactor/modules_measure.cs): {outcome}. This is a tooling fault, not a fault in the tree — re-run after restoring the script or the .NET SDK.`
 
 4. `{outcome}` is `usage error` for `2`, `internal fault` for `70`, `record does not parse` for an unreadable record, and `exited {n}` otherwise, including `127` for a missing `dotnet`.
 5. Every `{out}` is a literal relative path, so the command text matches the allow-list entry with no variable to expand.
@@ -788,12 +788,12 @@ A namespace declared in B is the full name of a namespace declaration in B's cou
 
 ### The measurement script
 
-`.claude/commands/refactor/modules_measure.cs` is a dependency-free C# file-based app. It lexes every counted source file once, derives every quantity from the code tokens and the project files' XML, and writes one deterministic JSON record, one entry per line, atomically to a confined output path. The record holds the totals, the module and test-project figures, the dependency edges and their faults, the types, the inheritance seams, the test constructions, the `InternalsVisibleTo` occurrences, the thresholds it applied, and the candidates. A search for `"identity":"Acme.Shop.CommandProcessor"` returns the one line that holds everything the record knows about that type. The record carries no timestamp, absolute path, machine or user name, or sha.
+`.agents/crave/scripts/refactor/modules_measure.cs` is a dependency-free C# file-based app. It lexes every counted source file once, derives every quantity from the code tokens and the project files' XML, and writes one deterministic JSON record, one entry per line, atomically to a confined output path. The record holds the totals, the module and test-project figures, the dependency edges and their faults, the types, the inheritance seams, the test constructions, the `InternalsVisibleTo` occurrences, the thresholds it applied, and the candidates. A search for `"identity":"Acme.Shop.CommandProcessor"` returns the one line that holds everything the record knows about that type. The record carries no timestamp, absolute path, machine or user name, or sha.
 
 The commands invoke it, from the repository root, as:
 
 ```
-dotnet run .claude/commands/refactor/modules_measure.cs -- --root . --out {file}
+dotnet run .agents/crave/scripts/refactor/modules_measure.cs -- --root . --out {file}
 ```
 
 The `--` is load-bearing: without it `dotnet run` reads later options as its own. The script refuses to write anywhere except a spec directory or `.work/modules/`, and a single `permissions.allow` entry in `.claude/settings.json` permits its invocations. **Users do not invoke the script directly.** Survey, suggest, evaluate and check run it through the measurement run above, and the commands map its outcomes onto their messages.
@@ -810,12 +810,12 @@ The script writes nothing to standard output. Exit `3` is the commands' no-modul
 
 ### The API diff script
 
-`.claude/commands/refactor/modules_api_diff.cs` is a C# file-based app, used by `/refactor:modules-check` alone. It reads the changed and untracked `src/**/*.cs` files of the check's scope with Roslyn's syntax API, through a version-less `#:package Microsoft.CodeAnalysis.CSharp` that `Directory.Packages.props` pins, and compares each public type's surface at the scope base with its surface at the scope head. It decides only what changed, never whether the change is allowed. It runs offline once the package is in the local NuGet cache, which any machine that has restored the solution has. On an empty cache the first run restores the package and needs the network once. It writes one candidate file, `.work/modules/api-candidates.json`, with the scope, the files it read, the types public at the base that the baseline record does not hold, and one candidate per removed, narrowed, re-shaped or newly abstract member or type, each with its normalised declaration text and `file:line` evidence. Each candidate also names the `#if` symbol sets it holds under, in `conditions`, which is `null` when it holds under all of them. Check classifies each candidate under FR-16 from the declaration it reads. The file is a transient input, not a record, and a re-run overwrites it.
+`.agents/crave/scripts/refactor/modules_api_diff.cs` is a C# file-based app, used by `/refactor:modules-check` alone. It reads the changed and untracked `src/**/*.cs` files of the check's scope with Roslyn's syntax API, through a version-less `#:package Microsoft.CodeAnalysis.CSharp` that `Directory.Packages.props` pins, and compares each public type's surface at the scope base with its surface at the scope head. It decides only what changed, never whether the change is allowed. It runs offline once the package is in the local NuGet cache, which any machine that has restored the solution has. On an empty cache the first run restores the package and needs the network once. It writes one candidate file, `.work/modules/api-candidates.json`, with the scope, the files it read, the types public at the base that the baseline record does not hold, and one candidate per removed, narrowed, re-shaped or newly abstract member or type, each with its normalised declaration text and `file:line` evidence. Each candidate also names the `#if` symbol sets it holds under, in `conditions`, which is `null` when it holds under all of them. Check classifies each candidate under FR-16 from the declaration it reads. The file is a transient input, not a record, and a re-run overwrites it.
 
 Check invokes it at P6, from the repository root, as:
 
 ```
-dotnet run .claude/commands/refactor/modules_api_diff.cs -- --out .work/modules/api-candidates.json --baseline specs/{dir}/baseline.json --base {sha} [--head {sha}] [--path {path}]...
+dotnet run .agents/crave/scripts/refactor/modules_api_diff.cs -- --out .work/modules/api-candidates.json --baseline specs/{dir}/baseline.json --base {sha} [--head {sha}] [--path {path}]...
 ```
 
 The `--` is load-bearing, and `--out` comes first so that the single `permissions.allow` entry in `.claude/settings.json` can fix its value. The script refuses to write anywhere except `.work/modules/`. It runs `git` for reads only, which the measurement script does not. **Users do not invoke the script directly.** Check runs it, and maps its outcomes onto its API diff tooling-fault message.
@@ -876,5 +876,5 @@ After an interrupted first run of /refactor:modules-design, which leaves one ADR
 
 Notes for maintainers of the flow:
 
-- **Re-run the installation steps after editing the definition.** The `mod-*` cases under `.claude/test-fixtures/routing/specs/` each hold a `.flow` and a `.flow.record`, written with the slip installation steps in `.claude/commands/spec/README.md` (*Slip creation and route change*) against `.claude/flows/refactor-modules.flow`. After any edit to the definition, re-run those steps for every `mod-*` case. The test that compares each case with its own record checks only that the two agree, so a stale fixture is not caught. Never write a slip by hand.
+- **Re-run the installation steps after editing the definition.** The `mod-*` cases under `.agents/crave/test-fixtures/routing/specs/` each hold a `.flow` and a `.flow.record`, written with the slip installation steps in `.claude/commands/spec/README.md` (*Slip creation and route change*) against `.agents/crave/flows/refactor-modules.flow`. After any edit to the definition, re-run those steps for every `mod-*` case. The test that compares each case with its own record checks only that the two agree, so a stale fixture is not caught. Never write a slip by hand.
 - **Design and tasks depend on named steps of `/spec:design` and `/spec:tasks`.** `/refactor:modules-design` and `/refactor:modules-tasks` read those steps at run time, by heading and number together, rather than copying or invoking them. `design.md` and `tasks.md` carry no marked blocks, so `spec_text_tests.cs` cannot pin them. A review of any change that renumbers or renames a step in either file must check this flow.

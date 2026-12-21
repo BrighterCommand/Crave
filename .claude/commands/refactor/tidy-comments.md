@@ -50,7 +50,7 @@ Then:
    non-code files.
 3. **Size the scope before reading it.** Count the comment lines the scope added, split into `//`
    or `/* */` lines and `///` lines, per project:
-   `dotnet run .claude/commands/refactor/comment_census.cs -- <range> [path...] [--liquid]`.
+   `dotnet run .agents/crave/scripts/refactor/comment_census.cs -- <range> [path...] [--liquid]`.
    It prints one row per project (`//` lines excluding bare AAA markers, `///` lines, files, and lines
    carrying a spec, PR, issue or `File.cs:N` reference), skipping licence regions, `Generated/` and
    `*.Designer.cs`; `--liquid` adds the generator's templates.
@@ -234,7 +234,7 @@ Two passes, so a reviewer can read each one quickly:
 
 1. **Comment-only pass** — Delete, Strip reference, Trim, Move to signature, Convert XML.
    - Check that the pass changed only comments:
-     `dotnet run .claude/commands/refactor/comment_only_check.cs -- [git diff arguments]` (with none,
+     `dotnet run .agents/crave/scripts/refactor/comment_only_check.cs -- [git diff arguments]` (with none,
      the working tree against `HEAD`). It exits 0 when every changed line in a `.cs` or `.liquid` file
      is a comment or blank, allowing a changed trailing comment whose code is identical, and exits 2,
      printing each offending line, otherwise. Fix or explain every line it prints before committing.

@@ -14,7 +14,8 @@ Claude Code, OpenCode and Codex.
 
 | Path | What it is |
 |---|---|
-| `.claude/commands/`, `.claude/flows/`, `.claude/test-fixtures/` | The library: what `crave install` copies into projects. Scripts and their tests live beside the commands (`*.cs`, `*_tests.cs`). |
+| `.claude/commands/` | The library's skills: what `crave install` copies into projects, with `.agents/crave/`. |
+| `.agents/crave/scripts/<family>/`, `.agents/crave/flows/`, `.agents/crave/test-fixtures/` | The library's agent-neutral parts, also installed: scripts and their tests (`*.cs`, `*_tests.cs`), flow definitions, and the fixtures the tests read. |
 | `docs/adr/` | ADRs about the tooling, moved from Brighter with their numbers kept. |
 | `.claude/skills/` | Crave's own tools, such as `crave-adopt`. Claude Code loads them in Crave; the installer never copies them. |
 | `.agents/crave/check.cs` | The project check. Installed into each project, it checks files, Crave sections and the contract against `.crave.lock`; `crave check` runs Crave's copy. |
@@ -35,11 +36,12 @@ Needs the .NET 10 SDK and git. Run everything from the repository root.
 dotnet run tests/crave_tests.cs          # installer
 dotnet run tests/use_command_tests.cs    # pins the /tdd:test-first line written into specs
 dotnet run tests/contract_tests.cs       # every .agent_instructions file a skill names has a stub
+dotnet run tests/references_tests.cs     # every repository path the library names exists
 dotnet run crave.cs -- install --target <repo> [--force]
 dotnet run crave.cs -- check --target <repo>   # runs .agents/crave/check.cs against <repo>
 ```
 
-Most script tests under `.claude/commands/*/*_tests.cs` read Brighter's own files. To run them,
+Most script tests under `.agents/crave/scripts/*/*_tests.cs` read Brighter's own files. To run them,
 install into a Brighter checkout and run them from its root, which is what CI does
 (`.github/workflows/script-tests.yml`). Locally, use a throwaway clone:
 
@@ -47,7 +49,7 @@ install into a Brighter checkout and run them from its root, which is what CI do
 git clone --shared --no-checkout ../Brighter <scratch>
 git -C <scratch> fetch -q https://github.com/BrighterCommand/Brighter master && git -C <scratch> checkout -q --detach FETCH_HEAD
 dotnet run crave.cs -- install --target <scratch> --force
-(cd <scratch> && dotnet run .claude/commands/spec/spec_text_tests.cs)
+(cd <scratch> && dotnet run .agents/crave/scripts/spec/spec_text_tests.cs)
 ```
 
 Fetch `master` from GitHub as shown: in the clone, `origin/master` is `../Brighter`'s local

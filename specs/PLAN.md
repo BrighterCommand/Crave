@@ -1,6 +1,6 @@
 # Crave — Plan
 
-Move the agentic workflows that live in Brighter (`.claude/commands`, `.claude/flows`, their scripts,
+Move the agentic workflows that live in Brighter (`.claude/commands`, `.agents/crave/flows`, their scripts,
 fixtures and tooling ADRs, plus the `.agent_instructions` contract) into this repository, install
 them into Brighter and Darker from here, and make them usable from Claude Code, OpenCode and Codex.
 
@@ -14,10 +14,10 @@ and `../Darker`. Read them by relative path; edit them only in the install phase
 ## Starting point (surveyed 2026-12-20)
 
 - **Brighter**: 41 command files under `.claude/commands/{adr,bugfix,refactor,spec,tdd,test-infra}`
-  (~820 KB of markdown), 3 flows in `.claude/flows`, 7 C# file-based scripts with tests run via
+  (~820 KB of markdown), 3 flows in `.agents/crave/flows`, 7 C# file-based scripts with tests run via
   `dotnet run` (`resolve_route.cs`, `modules_measure.cs`, `modules_api_diff.cs`, `show_me_facts.cs`,
   `comment_census.cs`, `comment_only_check.cs`, `spec_text_tests.cs`), fixtures in
-  `.claude/test-fixtures`, and 11 files in `.agent_instructions`.
+  `.agents/crave/test-fixtures`, and 11 files in `.agent_instructions`.
 - **Darker**: an older subset — no `adr:accept` family, `refactor:modules-*`, `tidy-comments`,
   `spec:show-me`, `spec:route`, flows or scripts. Most shared files have drifted (e.g.
   `spec/README.md` differs by ~1,100 lines). Its `.agent_instructions` uses the same file names
@@ -176,7 +176,7 @@ and `../Darker`. Read them by relative path; edit them only in the install phase
 ## Phase 1 — Extract unchanged (Claude only)
 
 - [X] Freeze tooling edits in Brighter until cutover (Phase 5). *In force since 2026-12-20.*
-- [X] `git filter-repo` `.claude/commands`, `.claude/flows`, `.claude/test-fixtures` and the tooling
+- [X] `git filter-repo` `.claude/commands`, `.agents/crave/flows`, `.agents/crave/test-fixtures` and the tooling
       ADRs from Brighter into Crave, keeping history.
       *Done (2026-12-20):* this is from Brighter `master` at `45b5c0597`: 574 commits and 872 files,
       every one identical to Brighter's. The scripts and their tests come with it, because they live
@@ -313,7 +313,7 @@ and `../Darker`. Read them by relative path; edit them only in the install phase
       project", the Paramore worked examples in the `modules` template blocks) become neutral,
       by script, keeping `spec_text_tests`' copies in step.
       *(3) done:* one replacement table, applied by script to every `.md` under
-      `.claude/commands` and `.claude/flows`, so the copied template blocks stay identical: the
+      `.claude/commands` and `.agents/crave/flows`, so the copied template blocks stay identical: the
       `Paramore.Brighter` prefix becomes `Acme.Shop` (with `ShopTargetFrameworks` and `Shop.snk`),
       the Kafka dead-letter-queue example becomes an order dead-letter queue (`OrderConsumer`,
       `specs/0001-order-dead-letter-queue/`), "Brighter's X" becomes "the project's X", and the ADR
@@ -341,7 +341,7 @@ and `../Darker`. Read them by relative path; edit them only in the install phase
 - [X] ADR tags: a shared core vocabulary and a mechanical check (found in Brighter's adoption
       walk). *Done:* a `tag-core` Crave section in the `adr_frontmatter.md` template holds the 23
       tags Brighter and Darker share, plus `security`; each project lists its own tags after it.
-      `.claude/commands/adr/adr_tags.cs` checks every ADR has 1–4 tags, none repeated, all in the
+      `.agents/crave/scripts/adr/adr_tags.cs` checks every ADR has 1–4 tags, none repeated, all in the
       vocabulary (lines of backticked tags under `## Tag taxonomy`). `write_adr_metadata` requires
       it to pass; `/adr:regenerate-index` reports problems as a warning and still rebuilds the
       index. Darker's 29 ADRs pass. Brighter's 145 have five problems for its adoption to settle:
@@ -352,8 +352,17 @@ and `../Darker`. Read them by relative path; edit them only in the install phase
       Brighter's *Comments in Code*, with the requirement for XML docs left to the project's *API
       Documentation*. `/refactor:tidy-comments` and `/spec:review` then cite the section instead of
       restating Brighter's rules. Brighter adopts `documentation.md` with a later walk.
-- [ ] Move scripts to the neutral path; rewrite references and `allowed-tools` with a script, and
+- [X] Move scripts to the neutral path; rewrite references and `allowed-tools` with a script, and
       check every reference resolves to a real skill or file.
+      *Done:* `git mv` keeps history. Scripts and their tests are in
+      `.agents/crave/scripts/<family>/`; flows and fixtures moved too (the user's decision), to
+      `.agents/crave/flows/` and `.agents/crave/test-fixtures/`. One rewrite table, applied by
+      script, updated the skills, `allowed-tools`, the scripts' default paths, the fixtures'
+      expected output, CI, `AGENTS.md`, `contract/`, this plan and the tooling ADRs (also the
+      user's decision). `tests/references_tests.cs` checks that every `.claude/…` or `.agents/…`
+      path the library, ADRs and CI name exists; `contract_tests` now scans `.agents/crave` too.
+      Brighter's finished specs keep the old paths as history. Its `.claude/settings.json`
+      allowlist names the scripts, so the Brighter install PR updates it.
 - [X] Add the explicit "load the `USE COMMAND` skill" step to `spec-implement` and
       `spec-ralph-implement`.
       *Done:* `/spec:implement` Step 4 opens with *Load the task's command first*;

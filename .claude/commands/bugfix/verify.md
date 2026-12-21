@@ -39,7 +39,7 @@ A bug fix is where comments like "fix for #4519" or "previously this threw" cree
 the bug verified, size the comments the branch added, including uncommitted work:
 
 ```bash
-dotnet run .claude/commands/refactor/comment_census.cs -- $(git merge-base HEAD master)
+dotnet run .agents/crave/scripts/refactor/comment_census.cs -- $(git merge-base HEAD master)
 ```
 
 If the `refs` column is non-zero, or the fix put comments inside method bodies (other than
