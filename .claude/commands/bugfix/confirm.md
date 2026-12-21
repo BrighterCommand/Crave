@@ -24,6 +24,13 @@ it RETURNS its findings as text. The **main agent** writes the findings into `bu
 the user-facing **Confirm gate** (`Plan` has no `AskUserQuestion`, so it cannot run the gate). See
 `.claude/commands/bugfix/README.md` → "Sub-agents & model policy".
 
+**The hand-off is required, however small the bug looks.** The user asked for it: the proof comes
+from a reader that did not write the hypothesis and cannot edit code while it looks. So do not
+trace the code to prove or refute the hypothesis yourself before the sub-agent returns; that is
+the work being handed off. A general preference for doing small tasks yourself does not apply
+here. If the `Agent` tool or the `Plan` type is unavailable, say so and ask the user whether to
+go on without it. Never skip it silently.
+
 ### Step 1: Load State
 
 1. Read `bugfixes/.current-bug`. If absent, tell the user to run `/bugfix:triage` first and stop.

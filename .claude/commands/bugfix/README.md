@@ -83,6 +83,11 @@ reasoning-heavy, read-only steps delegate to a **`Plan`** sub-agent (no file-edi
 `AskUserQuestion`) which RETURNS its findings as text; the **main agent** owns all user
 interaction (the Confirm gate) and all bookkeeping (writing `bugfix.md`, markers, `gh`, git).
 
+The hand-off is required, not an optimisation: the diagnosis must come from a reader that has not
+already settled on a cause and cannot change code while it looks. The main agent does not trace
+the code itself first, however small the bug, and if the sub-agent cannot be launched it asks the
+user rather than skipping it.
+
 | Command | Sub-agent (type) | Model | Rationale |
 |---------|------------------|-------|-----------|
 | `/bugfix:triage`  | Yes — `Plan` (read-only) | **opus** | Diagnostic analysis / locating code |
