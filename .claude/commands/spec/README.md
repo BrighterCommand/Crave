@@ -830,7 +830,7 @@ The `bugfix` flow exists only as a test fixture, to exercise a flow-specific kin
 
 - **Location.** Today a bug's state lives in `bugfixes/{NNNN-slug}/` with `bugfixes/.current-bug`. The fixture places it in a spec directory under the resolver's one root.
 - **Gating.** Today `/bugfix:test` is always gated and never reads the gear. Through `/spec:implement`, a bug fix's TEST tasks would follow the gear, so they could run in `review-after`.
-- **Commands.** `/bugfix:test` and `/bugfix:fix` would be replaced by `/spec:implement` running the TEST and FIX tasks, and `/bugfix:verify` by the VERIFY task.
+- **Commands.** `/bugfix:test` would be replaced by `/spec:implement` running the TEST and FIX tasks, and `/bugfix:verify` by the VERIFY task.
 - **Gate output.** Today `/bugfix:confirm` writes no `tasks.md`; the fixture's slip assumes a confirm that does. A migrated confirm would write one TEST task per confirmed defect (including any extra defects in the diagnosis's scope notes), a FIX task, and a VERIFY task that runs the suite and records the root cause and `Fixes #N` for the commit and PR. Verify becomes a task because the slip ends at the hand-off.
 
 ### The route model

@@ -11,7 +11,7 @@ Issue (the active bug's number is read in Step 1): !`ls -1 bugfixes/*/.issue-num
 
 ## Your Task
 
-**Workflow**: Issue → Triage → Confirm (✋ gate) → Test-first (✋ gate) → Fix → **Verify**
+**Workflow**: Issue → Triage → Confirm (✋ gate) → Test-first and fix (✋ gate) → **Verify**
 
 Final step: prove the fix holds and broke nothing, then capture the confirmed root cause in the
 commit/PR.
