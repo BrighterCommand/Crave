@@ -91,9 +91,15 @@ jobs:
       - name: Show what changed in Brighter
         working-directory: brighter
         run: git status --short --untracked-files=all
-      - name: Brighter's .agent_instructions are its own; install created and changed none
+      - name: Brighter's .agent_instructions are its own; install created none and changed only Crave sections
         working-directory: brighter
-        run: test -z "$(git status --porcelain --untracked-files=all -- .agent_instructions)"
+        run: |
+          test -z "$(git status --porcelain --untracked-files=all -- .agent_instructions | grep -v '^ M ')"
+          strip() { tr -d '\r' | sed '/^<!-- crave:begin /,/^<!-- crave:end /d'; }
+          for file in $(git diff --name-only -- .agent_instructions); do
+            echo "$file: Crave sections changed; checking the project's text is untouched"
+            diff <(git show "HEAD:$file" | strip) <(strip < "$file")
+          done
       - name: Check
         working-directory: crave
         run: dotnet run crave.cs -- check --target ../brighter
