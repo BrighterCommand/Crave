@@ -332,6 +332,12 @@ and `../Darker`. Read them by relative path; edit them only in the install phase
       moves its part into its own files: backend parity and identifier case into `testing.md`,
       its smells calibration into `design_principles.md`, a pointer to `generated_tests.md` into
       `project_structure.md` (Brighter PR #4917).
+      *(4) left, found in the smoke test:* `tdd/test-first.md`'s GREEN phase lists Brighter's code
+      rules (MIT licence header, "support both sync and async I/O", nullable, Responsibility
+      Driven Design), and its I/O-substitution rule and `bugfix/test.md`'s RED step name
+      `InMemory*` doubles. They move to `code_style.md` and `testing.md` (a Crave section where
+      the rule is the org's, the project's text where it is not), and the skills cite the files.
+      Sweep the other skills for the same.
       *(2) done:* no core skill names `dotnet test` or `dotnet build`. `spec/implement`,
       `spec/ralph-implement`, `bugfix/fix`, `bugfix/verify`, `refactor/tidy-first`,
       `refactor/tidy-comments`, `refactor/README` and `tdd/README` (coverage) cite
@@ -379,8 +385,30 @@ and `../Darker`. Read them by relative path; edit them only in the install phase
       Brighter and Darker both have a `CLAUDE.md`, and Brighter an `AGENTS.md`, so each adopts
       them with a walk; Brighter's `CLAUDE.md` holds the gate and gear text the `workflow`
       section and `testing.md` now cover.
-- [ ] Install into Brighter; review the diff. Smoke test one spec end to end and one bugfix end to
+- [~] Install into Brighter; review the diff. Smoke test one spec end to end and one bugfix end to
       end.
+      *Installed:* Brighter PR #4918 (`498d96ed1`, Crave `abb0147`); the check passes and a
+      reinstall is a no-op. The smoke test is real work, each in a worktree: bug #4851 (done,
+      Brighter PR #4923), feature #4895 (Oracle trip store, spec `0042`), and bug #4847 to try
+      the revised bugfix flow. *Fixes so far:* `/bugfix:test` takes the approved test through to
+      the fix, `/bugfix:fix` is retired, and `/bugfix:verify` commits the bug's record (Crave
+      #21); `/bugfix:triage` and `/bugfix:confirm` must hand off to the `Plan` sub-agent (Crave
+      #22). *Open:* the bugfix skills' Context lines list every bug's markers rather than the
+      current bug's.
+
+- [ ] Bug records with metadata, like ADRs (the user's idea, from the smoke test). Brighter has
+      105 `bugfixes/*/bugfix.md`, with a free-text Status that has drifted (79 `Verified`, 10
+      `Fixed`, about ten variants), and nothing lets triage find earlier bugs in the same area.
+      Proposal, to settle in design:
+      - `bugfix.md` frontmatter: status from a fixed set (`Triaged`, `Confirmed`, `Tested`,
+        `Fixed`, `Verified`), the issue, area or tags (perhaps the ADR tag vocabulary), and a
+        one-line root cause. The bugfix skills write it; a caveat such as "verified locally"
+        goes in the body.
+      - A metadata reader, like `adr:read_adr_metadata`, that `/bugfix:triage` uses for prior
+        art and `/bugfix:status` uses instead of reading every record.
+      - A script to backfill existing records, run in each project's adoption.
+      - No committed index file at first: the ADR index has to be regenerated and conflicts in
+        PRs. Add one later if people want to browse it.
 
 - [ ] Harvesting (Architecture 10): `harvested.txt`, the installer's takeover of harvested paths,
       and `crave harvest --from <repo> <path>`, which copies files into Crave and records where
