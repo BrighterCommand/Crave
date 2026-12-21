@@ -10,7 +10,7 @@ Current bug: !`cat bugfixes/.current-bug 2>/dev/null || echo "No active bug"`
 
 ## Your Task
 
-**Workflow**: Issue → Triage → **Confirm (✋ gate)** → Test-first (✋ gate) → Fix → Verify
+**Workflow**: Issue → Triage → **Confirm (✋ gate)** → Test-first and fix (✋ gate) → Verify
 
 This is the step that makes `/bugfix` different from a plain `/tdd:test-first`. **Prove the root-cause
 hypothesis before writing any fix.** A suggested fix — even an agent-authored one — is unverified

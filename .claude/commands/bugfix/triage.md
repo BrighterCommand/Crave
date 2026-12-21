@@ -11,7 +11,7 @@ Current branch: !`git branch --show-current`
 
 ## Your Task
 
-**Workflow**: Issue → **Triage** → Confirm (✋ gate) → Test-first (✋ gate) → Fix → Verify
+**Workflow**: Issue → **Triage** → Confirm (✋ gate) → Test-first and fix (✋ gate) → Verify
 
 This is the **first** step of the lightweight `/bugfix` workflow. Its job is to record the
 *symptom*, *locate the suspect code*, and *form a root-cause hypothesis* — **without** fixing
@@ -103,7 +103,7 @@ _(left blank — filled by /bugfix:confirm)_
 _(left blank — filled by /bugfix:test)_
 
 ## Fix
-_(left blank — filled by /bugfix:fix)_
+_(left blank — filled by /bugfix:test)_
 ```
 
 ### Step 4: Validate and Write

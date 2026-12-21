@@ -13,7 +13,7 @@
 
 ## Comments in Code
 
-`/refactor:tidy-comments`, `/spec:review` and `/bugfix:fix` check code against this section.
+`/refactor:tidy-comments`, `/spec:review` and `/bugfix:test` check code against this section.
 
 <!-- crave:begin comments-in-code -->
 Where a comment may go depends on what it is attached to.

@@ -17,7 +17,7 @@ command block that works from the repository root, on every operating system con
 - How do you run all tests?
 - How do you run the tests of one project?
 - How do you run one test, or the tests matching a name? (`/tdd:test-first`, `/spec:implement`,
-  `/spec:ralph-implement`, `/bugfix:fix` and `/bugfix:verify` use this to run the test they just
+  `/spec:ralph-implement`, `/bugfix:test` and `/bugfix:verify` use this to run the test they just
   wrote.)
 - How do you collect code coverage?
 - Which tests need infrastructure, and what command runs them? If a project-local skill runs them,
