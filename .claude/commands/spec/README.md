@@ -311,10 +311,25 @@ Shows requirements.md with checklist.
 ```
 Shows only ADR 0043 with detailed checklist.
 
-**Working the findings:** fix *issues*, not lines. Name the concept each finding is about, edit
-every place the document (or the ADR set) states it, re-sweep the old wording, and run a quick
-contradiction-only sub-agent check of the diff before committing. See Step 8 of
-[`review.md`](review.md).
+**Working the findings:** see `/spec:revise` below.
+
+---
+
+### `/spec:revise [phase] [finding numbers]`
+
+Works the findings of a `requirements`, `design` or `tasks` review: it fixes *issues*, not lines.
+It names the concept each finding is about, edits every place the document (or the ADR set)
+states it, re-sweeps the old wording, and runs a contradiction-only sub-agent check of the diff,
+fixing anything scored 50 or more, before committing. Then run `/spec:review {phase}` again, or
+`/spec:approve {phase}` when the findings are settled.
+
+It is a tool, not a route step: no marker records it. You may edit by hand instead, and run
+`/spec:revise` afterwards to sweep and check those edits. See [`revise.md`](revise.md).
+
+```bash
+/spec:revise requirements        # every finding at or above the review's threshold
+/spec:revise design 2 5          # findings 2 and 5 of the design review
+```
 
 ---
 
