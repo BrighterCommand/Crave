@@ -26,6 +26,11 @@ This repository uses Crave's workflows: specs (`/spec:*`), test-first developmen
   `build_and_development.md` (build and test commands), `testing.md`, `code_style.md`,
   `design_principles.md`, `documentation.md`, `adr_frontmatter.md`, `dependency_management.md`,
   `project_structure.md` and `skills_overview.md`.
+- **Crave's files are managed; change them in Crave.** The skills in `.claude/commands/` and the
+  files in `.agents/crave/` that `.crave.lock` lists, and the text inside `crave:begin`/`crave:end`
+  markers, come from <https://github.com/BrighterCommand/Crave>. Do not edit them here: a local
+  edit fails the project check and blocks every later install until `--force` overwrites it,
+  losing the edit. `.agents/crave/README.md` explains what Crave owns and how to update it.
 <!-- crave:end workflow -->
 
 ## About This Project

@@ -18,6 +18,7 @@ Claude Code, OpenCode and Codex.
 | `.agents/crave/scripts/<family>/`, `.agents/crave/flows/`, `.agents/crave/test-fixtures/` | The library's agent-neutral parts, also installed: scripts and their tests (`*.cs`, `*_tests.cs`), flow definitions, and the fixtures the tests read. |
 | `docs/adr/` | ADRs about the tooling, moved from Brighter with their numbers kept. |
 | `.claude/skills/` | Crave's own tools, such as `crave-adopt`. Claude Code loads them in Crave; the installer never copies them. |
+| `.agents/crave/README.md` | The guide installed into each project: what Crave owns there, why its files must be changed in Crave, and how to update. `AGENTS.md`'s `workflow` section points to it. |
 | `.agents/crave/check.cs` | The project check. Installed into each project, it checks files, Crave sections and the contract against `.crave.lock`; `crave check` runs Crave's copy. |
 | `contract/` | The contract: a stub per `.agent_instructions` file (`contract/agent_instructions/`) and per root file, `AGENTS.md` and `CLAUDE.md` (`contract/root/`), what each must answer (`contract/README.md`) and the headings skills cite (`required_headings.txt`). The installer creates missing files and never overwrites them, apart from Crave sections. |
 | `crave.cs` | The installer (`install`, `check`). |
