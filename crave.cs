@@ -14,6 +14,10 @@ using System.Text.RegularExpressions;
 //   dotnet run crave.cs -- install --target <repo> [--source <crave>] [--agents claude] [--force]
 //   dotnet run crave.cs -- check --target <repo>
 //
+// The source defaults to the repository holding this crave.cs, wherever it is run from. A source
+// must be a Crave checkout (crave.cs at its HEAD), and the target must not be the source: a
+// project taken as its own source has no contract stubs, so install would strip its Crave sections.
+//
 // install  plans every change first and applies it only when no file conflicts (or --force).
 //          It installs the content of the source's HEAD commit, never uncommitted edits.
 // check    runs Crave's copy of .agents/crave/check.cs, the check installed into each project,
@@ -76,10 +80,22 @@ catch (UsageException exception)
     return Usage;
 }
 
+string InstallerDirectory() =>
+    AppContext.GetData("EntryPointFileDirectoryPath") as string ?? Directory.GetCurrentDirectory();
+
+bool SamePath(string left, string right) =>
+    string.Equals(Path.GetFullPath(left).TrimEnd(Path.DirectorySeparatorChar),
+        Path.GetFullPath(right).TrimEnd(Path.DirectorySeparatorChar),
+        OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase);
+
 int Install(Options options)
 {
-    var source = Git.TopLevel(options.Source ?? Directory.GetCurrentDirectory());
+    var source = Git.TopLevel(options.Source ?? InstallerDirectory());
     var commit = Git.Run(source, "rev-parse", "HEAD").Trim();
+    if (Git.ReadTree(source, "HEAD", ["crave.cs"]).Count == 0)
+        throw new UsageException($"source {source} is not a Crave checkout: its HEAD has no crave.cs");
+    if (SamePath(source, Git.TopLevelOrSelf(options.Target)))
+        throw new UsageException($"target {options.Target} is the source repository; run the installer from a Crave checkout with --target <project>");
     var wanted = Git.ReadTree(source, "HEAD", managedDirectories);
     var previous = LockFile.Read(options.Target);
     var released = Git.ReadReleased(source, "HEAD");
@@ -659,6 +675,19 @@ internal static class Git
         catch (InvalidOperationException)
         {
             throw new UsageException($"source {directory} is not a git repository");
+        }
+    }
+
+    // The repository's top level when the directory is inside one, otherwise the directory itself.
+    public static string TopLevelOrSelf(string directory)
+    {
+        try
+        {
+            return Run(directory, "rev-parse", "--show-toplevel").Trim();
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or System.ComponentModel.Win32Exception or DirectoryNotFoundException)
+        {
+            return directory;
         }
     }
 
