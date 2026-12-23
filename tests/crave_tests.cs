@@ -764,8 +764,57 @@ Row("usage errors exit 2", t =>
     t.ExitCode(t.Run("frobnicate", "--target", target), Usage);
 });
 
+Row("install refuses a source that is not a Crave checkout and writes nothing", t =>
+{
+    var source = t.Source(new() { [".claude/commands/spec/new.md"] = "new\n" }, isCrave: false);
+    var target = t.Target();
+
+    var run = t.Install(source, target);
+
+    t.ExitCode(run, Usage);
+    t.OutputContains(run, "not a Crave checkout");
+    t.Missing(target, ".claude/commands/spec/new.md");
+    t.Missing(target, ".crave.lock");
+});
+
+Row("install refuses a target that is the source repository", t =>
+{
+    var source = t.Source(new() { [".claude/commands/spec/new.md"] = "new\n" });
+
+    var run = t.Run("install", "--source", source.Root, "--target", source.Root);
+
+    t.ExitCode(run, Usage);
+    t.OutputContains(run, "is the source");
+    t.Missing(source.Root, ".crave.lock");
+});
+
+Row("with no --source, install uses the Crave the installer belongs to, wherever it is run from", t =>
+{
+    var target = t.Target();
+
+    var run = t.Run("install", "--target", target);
+
+    t.ExitCode(run, Ok);
+    t.Equal("lock commit", t.Lock(target)?["crave"]?["commit"]?.GetValue<string>(), CraveHead());
+    // Install copies the committed bytes (LF); a Windows checkout may hold the file with CRLF.
+    t.FileEquals(target, ".agents/crave/check.cs",
+        File.ReadAllText(Path.Combine(Path.GetDirectoryName(installerPath)!, ".agents/crave/check.cs")).Replace("\r\n", "\n"));
+});
+
 Console.WriteLine(failures == 0 ? $"PASS crave_tests ({rows} rows)" : $"{failures} failed assertion(s) across {rows} row(s).");
 return failures == 0 ? 0 : 1;
+
+string CraveHead()
+{
+    var git = System.Diagnostics.Process.Start(new ProcessStartInfo("git", ["rev-parse", "HEAD"])
+    {
+        WorkingDirectory = Path.GetDirectoryName(installerPath)!,
+        RedirectStandardOutput = true,
+    })!;
+    var head = git.StandardOutput.ReadToEnd().Trim();
+    git.WaitForExit();
+    return head;
+}
 
 void Row(string name, Action<Harness> body)
 {
@@ -798,10 +847,11 @@ internal sealed class Harness(string installerPath) : IDisposable
 
     public List<string> Failures { get; } = [];
 
-    public SourceRepository Source(Dictionary<string, string> files)
+    // A Crave source holds crave.cs at its root; the installer refuses one that does not.
+    public SourceRepository Source(Dictionary<string, string> files, bool isCrave = true)
     {
         var source = new SourceRepository(Path.Combine(_root, $"source{_next++}"));
-        source.Commit(files);
+        source.Commit(isCrave ? new(files) { ["crave.cs"] = "// Crave's installer\n" } : files);
         return source;
     }
 
