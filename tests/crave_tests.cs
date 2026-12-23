@@ -796,7 +796,9 @@ Row("with no --source, install uses the Crave the installer belongs to, wherever
 
     t.ExitCode(run, Ok);
     t.Equal("lock commit", t.Lock(target)?["crave"]?["commit"]?.GetValue<string>(), CraveHead());
-    t.FileEquals(target, ".agents/crave/check.cs", File.ReadAllText(Path.Combine(Path.GetDirectoryName(installerPath)!, ".agents/crave/check.cs")));
+    // Install copies the committed bytes (LF); a Windows checkout may hold the file with CRLF.
+    t.FileEquals(target, ".agents/crave/check.cs",
+        File.ReadAllText(Path.Combine(Path.GetDirectoryName(installerPath)!, ".agents/crave/check.cs")).Replace("\r\n", "\n"));
 });
 
 Console.WriteLine(failures == 0 ? $"PASS crave_tests ({rows} rows)" : $"{failures} failed assertion(s) across {rows} row(s).");
