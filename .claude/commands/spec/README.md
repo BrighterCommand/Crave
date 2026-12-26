@@ -408,7 +408,7 @@ Updates `specs/.current-spec` to the specified spec directory.
 
 ---
 
-### `/spec:implement [task-number] [--batch N|phase|all] [--review-before|--review-after]`
+### `/spec:implement [task-number] [--batch N|phase|all]`
 
 TDD implementation of the approved `tasks.md`. The gear decides, per task, whether the approval gate
 fires; the batch decides how far the run goes ([ADR 0099](../../../docs/adr/0099-one-implementation-driver.md)).
@@ -425,9 +425,12 @@ fires; the batch decides how far the run goes ([ADR 0099](../../../docs/adr/0099
 /spec:implement --batch phase
 /spec:implement --batch all
 
-# Shift the gear and start in the same gesture (sugar for /spec:gear) — an unattended run
-/spec:implement --review-after --batch all
+# An unattended run: set the gear with /spec:gear, then run the batch
+/spec:gear review-after --because "the task shape is settled"
+/spec:implement --batch all
 ```
+
+The gear is set only with `/spec:gear`; `/spec:implement` reads it before every task.
 
 **How a task runs depends on its gear:**
 - `review-before` — **gated, inline**: Red → your approval → Green → Refactor, as below.
@@ -603,8 +606,8 @@ Move the current spec onto another flow, or repair a tampered or invalid slip, b
 ### `/spec:ralph-implement [count]` (retired)
 
 A pointer. Unattended implementation is `/spec:implement` with the gear at `review-after`: it prints
-`/spec:implement --review-after --batch N` (with a `count`) or `--batch all` (without), and does
-nothing else ([ADR 0099](../../../docs/adr/0099-one-implementation-driver.md)).
+`/spec:gear review-after …`, then `/spec:implement --batch N` (with a `count`) or `--batch all`
+(without), and does nothing else ([ADR 0099](../../../docs/adr/0099-one-implementation-driver.md)).
 
 ---
 

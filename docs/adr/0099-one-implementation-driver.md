@@ -5,7 +5,7 @@ status: Accepted
 author:
   - "Ian Cooper"
 created: 2026-12-26
-summary: "/spec:implement becomes the only driver of tasks.md. The review gear, resolved per task, decides whether the approval gate fires; a new --batch option (N tasks, a phase, or all) decides how far one run goes, and the next run starts at the first unchecked task. A task in review-after runs unattended: a fresh sonnet sub-agent does the cycle while the main agent selects, commits and marks, a failed or unrecognised task is marked [!] and the run goes on, and RALPH_STOP, the batch's end or K failures stop it. A task in review-before runs inline and gated, so a downshift mid-batch makes the next task wait at the approval question. /spec:ralph-implement becomes a pointer to /spec:implement --review-after --batch all. Amends ADR 0071, which kept two drivers."
+summary: "/spec:implement becomes the only driver of tasks.md. The review gear, resolved per task, decides whether the approval gate fires; a new --batch option (N tasks, a phase, or all) decides how far one run goes, and the next run starts at the first unchecked task. A task in review-after runs unattended: a fresh sonnet sub-agent does the cycle while the main agent selects, commits and marks, a failed or unrecognised task is marked [!] and the run goes on, and RALPH_STOP, the batch's end or K failures stop it. A task in review-before runs inline and gated, so a downshift mid-batch makes the next task wait at the approval question. The gear is set only with /spec:gear: /spec:implement loses its --review-before and --review-after flags. /spec:ralph-implement becomes a pointer to /spec:gear review-after, then /spec:implement --batch all. Amends ADR 0071, which kept two drivers and gave /spec:implement the gear flags."
 tags:
   - "meta"
   - "workflow"
@@ -21,7 +21,8 @@ Date: 2026-12-26
 Accepted
 
 Amends [0071](0071-tdd-review-gear.md): its consequence that implementation has two drivers,
-`/spec:implement` and `/spec:ralph-implement`, no longer holds. Touches
+`/spec:implement` and `/spec:ralph-implement`, no longer holds, and nor does its
+`/spec:implement --review-before|--review-after` sugar for `/spec:gear`. Touches
 [0089](0089-slips-resolver-and-routing.md)'s `unattended_driver` (see *Consequences*).
 
 ## Context
@@ -54,7 +55,7 @@ phase, or to the end), and let the next run pick up after it.
 
 ### 1. The batch
 
-`/spec:implement [task-number] [--batch N | --batch phase | --batch all] [--review-before | --review-after]`
+`/spec:implement [task-number] [--batch N | --batch phase | --batch all]`
 
 - `task-number` keeps its meaning: start at that task. Without it, start at the first unchecked
   task, as now.
@@ -68,7 +69,16 @@ phase, or to the end), and let the next run pick up after it.
 The batch is how far *this run* goes. The gear's `scope:` is where the gate is *off*. They are
 independent: a batch may cross out of the gear's scope, and the tasks after it are then gated.
 
-### 2. The gear, per task
+### 2. The gear is set only with `/spec:gear`
+
+ADR 0071 gave `/spec:implement` `--review-before` and `--review-after` flags as sugar for
+`/spec:gear`. They go. With one driver they were a second way to set the gear, and the only reason
+`/spec:implement` asked a setup question (the gear's reason). Setting the gear and running tasks are
+separate decisions, and `/spec:gear` is where the scope and the reason belong. `/spec:implement`
+reads the gear and never writes it; given one of the old flags, it stops and names the
+`/spec:gear` command.
+
+### 3. The gear, per task
 
 The gear is resolved before every task with 0071's algorithm, as now. It decides how that task
 runs:
@@ -81,7 +91,7 @@ runs:
   `implement.md`. No question is asked mid-run: a failed or unrecognised task is marked `[!]` with
   the reason, and the run goes on.
 
-### 3. Stopping
+### 4. Stopping
 
 Before every task the run stops when any of these holds: `RALPH_STOP` exists at the repository
 root; the batch is complete; no unchecked task remains; or **K tasks have failed this run**
@@ -96,16 +106,16 @@ ralph's *turns* and *budget* bounds, whose purpose was to end a run of failures.
 `ScheduleWakeup` carries a long unattended batch across context windows, with the batch and the
 counters in the wake-up prompt, as ralph does now.
 
-### 4. Model advice
+### 5. Model advice
 
 The advice follows the gear of the first task: `sonnet` for a gated run; `opus` with auto mode
 for an unattended one, with `sonnet` sub-agents. It is advice, as now, never a block.
 
-### 5. `/spec:ralph-implement`
+### 6. `/spec:ralph-implement`
 
-It becomes a pointer, as `/bugfix:fix` did: it tells the user the command is
-`/spec:implement --review-after --batch all` (or `--batch N` for its old `count`), and does nothing
-else. Files Crave stops shipping stay in projects, so a pointer is better than a stale copy.
+It becomes a pointer, as `/bugfix:fix` did: it tells the user the two commands,
+`/spec:gear review-after` (unless the gear is already there) and then
+`/spec:implement --batch all` (or `--batch N` for its old `count`), and does nothing else. Files Crave stops shipping stay in projects, so a pointer is better than a stale copy.
 
 ## Consequences
 

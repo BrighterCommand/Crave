@@ -1,7 +1,7 @@
 ---
 allowed-tools: Bash(cat:*), Bash(test:*), Bash(ls:*), Bash(echo:*), Bash(date:*), Bash(grep:*), Bash(dotnet:*), Bash(git:*), Read, Write, Edit, Glob, Grep, Agent, AskUserQuestion, ScheduleWakeup
 description: TDD implementation from the approved tasks.md — the gear decides the gate, the batch decides how far
-argument-hint: [task-number] [--batch N|phase|all] [--review-before|--review-after]
+argument-hint: [task-number] [--batch N|phase|all]
 ---
 
 ## Context
@@ -46,8 +46,8 @@ full reference in [`gear.md`](gear.md)):
 | `review-after` | ➖ not armed | Prove RED, then implement without pausing. Reviewed as a batch afterwards. |
 
 The gear is held in `specs/{current-spec}/.current-gear` — **gitignored** working state, per spec,
-optionally scoped to one section of `tasks.md`. It is shifted with `/spec:gear`, or with the
-`--review-before` / `--review-after` flags on this command, which write the same file.
+optionally scoped to one section of `tasks.md`. It is shifted **only** with `/spec:gear`; this
+command reads it and never writes it.
 
 **`review-after` removes the approval pause and nothing else.** RED-first, the full regression suite,
 the two-commit shape, and every test-authoring convention hold in both gears. Do not let a gear shift
@@ -90,16 +90,11 @@ This runs **once**. It is the only place an unattended run may ask the user anyt
 1. **Parse `$ARGUMENTS`**: an optional **task number** (start at that task), an optional
    `--batch N` | `--batch phase` | `--batch all` (default: one task; `phase` means the rest of the
    `tasks.md` section the first task sits in, read as [`gear.md`](gear.md) → *Reading a `scope:`*
-   reads one), and an optional `--review-before` / `--review-after` flag. A bare number is always
-   the task number, never a batch size.
-2. **Shift the gear if a flag was passed** — sugar for `/spec:gear`, writing the same file:
-   - `--review-after` requires a reason. If the user did not give one in their message, ask for one
-     with `AskUserQuestion` and offer to scope it to a section of `tasks.md` (a heading's text, or a
-     `tasks N-M` range for a flat list). Then write
-     `specs/{current-spec}/.current-gear` with `gear: review-after`, the optional `scope:`,
-     `driver: implement`, and a `shifted:` line carrying today's date and the reason, and add or
-     update the pointer line in `PROMPT.md` (see [`gear.md`](gear.md) → *Record it in `PROMPT.md`*).
-   - `--review-before` writes `gear: review-before` with a `shifted:` line (or deletes the file).
+   reads one). A bare number is always the task number, never a batch size.
+2. **The gear is not set here.** If `$ARGUMENTS` holds `--review-before` or `--review-after` (flags
+   this command once had), stop and create or modify no file. Tell the user to set the gear with
+   `/spec:gear review-after ["section"] --because "…"` (or `review-before`), then run
+   `/spec:implement` again with the same task number and batch.
 3. **Model advice**, from the gear the first task resolves to (Step 3): gated → suggest
    **sonnet**; unattended → suggest **opus** with auto mode. If the session is on another model,
    say so with `AskUserQuestion` (switch with `/model …`, or continue); if an unattended run is

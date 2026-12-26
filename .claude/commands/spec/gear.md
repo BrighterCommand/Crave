@@ -82,7 +82,7 @@ would widen the gear at the exact moment it stopped being understood.
 | Caller | Behaviour |
 |--------|-----------|
 | `/spec:implement` | Resolves the gear before **each** task: a `review-before` task runs gated and inline, a `review-after` task unattended through a sub-agent. A downshift gates the next task. |
-| `/spec:ralph-implement` | Retired: a pointer to `/spec:implement --review-after --batch …`. |
+| `/spec:ralph-implement` | Retired: a pointer to `/spec:gear review-after`, then `/spec:implement --batch …`. |
 | `/tdd:test-first` standalone | **Always gated.** It does not read this file. |
 | `/bugfix:test` | **Always gated.** Bugfixes have their own Confirm gate; they are outside this mechanism. |
 
