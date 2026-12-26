@@ -1,7 +1,7 @@
 ---
 id: 0099-one-implementation-driver
 title: "One Implementation Driver: the Gear Decides the Gate, the Batch Decides How Far"
-status: Proposed
+status: Accepted
 author:
   - "Ian Cooper"
 created: 2026-12-26
@@ -18,7 +18,7 @@ Date: 2026-12-26
 
 ## Status
 
-Proposed
+Accepted
 
 Amends [0071](0071-tdd-review-gear.md): its consequence that implementation has two drivers,
 `/spec:implement` and `/spec:ralph-implement`, no longer holds. Touches
