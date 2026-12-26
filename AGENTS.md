@@ -83,4 +83,4 @@ Treat CI as the reference.
 this file or a skill: the current branch and task, open PRs and waits, and lessons not yet written
 down. Update it when work stops. Move anything that turns out to be lasting into `AGENTS.md`,
 `specs/PLAN.md` or a skill. It is the same file the library's own skills use for session state
-(`spec:gear`, `spec:ralph-implement`, `refactor:tidy-comments`), so they work here too.
+(`spec:gear`, `spec:implement`, `refactor:tidy-comments`), so they work here too.
