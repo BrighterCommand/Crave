@@ -409,6 +409,25 @@ and `../Darker`. Read them by relative path; edit them only in the install phase
       - A script to backfill existing records, run in each project's adoption.
       - No committed index file at first: the ADR index has to be regenerated and conflicts in
         PRs. Add one later if people want to browse it.
+      *Also from the smoke test:* parallel branches pick the same number (bugs #4851 and #4847
+      are both `bugfixes/0079-*`; Brighter's specs have two `0039` and two `0041`), so naming or
+      numbering must allow for it. A guard in `spec:new` alone cannot see other branches.
+
+- [~] One implementation driver (the user's idea, from the smoke test; ADR 0099, Accepted,
+      amends 0071). With the gear deciding the gate, `/spec:implement` and
+      `/spec:ralph-implement` differ only in how far a run goes and how it executes. Merge them:
+      `/spec:implement [task-number] [--batch N | phase | all]`, default one task; the gear,
+      resolved per task, runs a `review-before` task inline and gated and a `review-after` task
+      unattended through a fresh `sonnet` sub-agent (ralph's dispatch table, result format,
+      leftover-mutation check, `[!]`-and-go-on). Stops: `RALPH_STOP`, the batch's end, all done,
+      K failures (replacing the turns and budget bounds). A downshift mid-batch makes the next
+      task wait at the gate. `/spec:ralph-implement` becomes a pointer.
+      *Steps (1) and (2) done in Crave PR #30.* Steps: (1) accept ADR 0099; (2) move ralph's machinery into `implement.md`, add `--batch`,
+      turn `ralph-implement.md` into a pointer, update `gear.md`, `approve.md`'s design advice,
+      `spec/README.md`, `tdd/*` and `refactor/README.md`; resolver unchanged, so
+      `unattended_driver` still names the pointer; (3) later, the resolver sets
+      `unattended_driver` to `null`, the routing fixtures are regenerated, and the
+      `Unattended:` clause leaves the next-step template in every copy.
 
 - [ ] Harvesting (Architecture 10): `harvested.txt`, the installer's takeover of harvested paths,
       and `crave harvest --from <repo> <path>`, which copies files into Crave and records where
