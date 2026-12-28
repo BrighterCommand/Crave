@@ -388,13 +388,29 @@ and `../Darker`. Read them by relative path; edit them only in the install phase
 - [~] Install into Brighter; review the diff. Smoke test one spec end to end and one bugfix end to
       end.
       *Installed:* Brighter PR #4918 (`498d96ed1`, Crave `abb0147`); the check passes and a
-      reinstall is a no-op. The smoke test is real work, each in a worktree: bug #4851 (done,
-      Brighter PR #4923), feature #4895 (Oracle trip store, spec `0042`), and bug #4847 to try
-      the revised bugfix flow. *Fixes so far:* `/bugfix:test` takes the approved test through to
-      the fix, `/bugfix:fix` is retired, and `/bugfix:verify` commits the bug's record (Crave
-      #21); `/bugfix:triage` and `/bugfix:confirm` must hand off to the `Plan` sub-agent (Crave
-      #22). *Open:* the bugfix skills' Context lines list every bug's markers rather than the
-      current bug's.
+      reinstall is a no-op. Later installs, each its own Brighter PR: #4929 (`90653fc`), #4942
+      (`48890a5`), #4956 (`c26da20`). The smoke test is real work, each in a worktree: bug #4851
+      (done, Brighter #4923), bug #4847 on the revised bugfix flow (done, Brighter #4928), and
+      feature #4895 (Oracle trip store, spec `0042`: requirements and design approved, tasks
+      drafted; implementation next). The step is done when #4895 has been implemented.
+      *Fixes it found:*
+      - Bugfix: `/bugfix:test` takes the approved test through to the fix, `/bugfix:fix` is
+        retired, and `/bugfix:verify` commits the bug's record (Crave #21); `/bugfix:triage` and
+        `/bugfix:confirm` must hand off to the `Plan` sub-agent (#22); the skills read only the
+        current bug's markers (#28).
+      - Spec: `/spec:revise` works a review's findings and always runs the contradiction check, a
+        tool rather than a route step (#24); approval commits the approved files (#25, ADR 0098
+        amends 0090); one implementation driver (#30, ADR 0099, below); `/spec:tasks` emits
+        `CHARACTERISE` (RED through a `🔁 RED mutation:` bullet), `GENERATE` (re-render to
+        confirm) and `GENERATE + IMPLEMENT` (a generated suite drives a new backend, the owner's
+        preferred process), and `/spec:review` and `/spec:show-me` know all three (#31, ADR 0100).
+      - Installer and guide: `.agents/crave/README.md`, installed into each project, and the
+        AGENTS.md `workflow` bullet against editing Crave's files (#26); the installer defaults
+        its source to its own repository and refuses a non-Crave source or a target that is the
+        source (#27).
+      - Practice: install Crave into a project through its own PR, never as a commit on a
+        feature branch; to give a running feature session new skills, install into its
+        worktree uncommitted.
 
 - [ ] Bug records with metadata, like ADRs (the user's idea, from the smoke test). Brighter has
       105 `bugfixes/*/bugfix.md`, with a free-text Status that has drifted (79 `Verified`, 10
@@ -422,8 +438,10 @@ and `../Darker`. Read them by relative path; edit them only in the install phase
       leftover-mutation check, `[!]`-and-go-on). Stops: `RALPH_STOP`, the batch's end, all done,
       K failures (replacing the turns and budget bounds). A downshift mid-batch makes the next
       task wait at the gate. `/spec:ralph-implement` becomes a pointer.
-      *Steps (1) and (2) done in Crave PR #30.* Steps: (1) accept ADR 0099; (2) move ralph's machinery into `implement.md`, add `--batch`,
-      turn `ralph-implement.md` into a pointer, update `gear.md`, `approve.md`'s design advice,
+      *Steps (1) and (2) done in Crave PR #30*, which also dropped `/spec:implement`'s
+      `--review-before` / `--review-after` flags: the gear is set only with `/spec:gear` (the
+      user's decision). Steps: (1) accept ADR 0099; (2) move ralph's machinery into
+      `implement.md`, add `--batch`, turn `ralph-implement.md` into a pointer, update `gear.md`, `approve.md`'s design advice,
       `spec/README.md`, `tdd/*` and `refactor/README.md`; resolver unchanged, so
       `unattended_driver` still names the pointer; (3) later, the resolver sets
       `unattended_driver` to `null`, the routing fixtures are regenerated, and the
