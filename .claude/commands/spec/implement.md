@@ -435,7 +435,7 @@ Work **per test file** the task names:
 1. Write the test and run its verify command.
 2. **Fails** → the behaviour is missing. Continue as the normal RED → GREEN → REFACTOR cycle for
    that file, using the task's implementation notes. Record `"<file>: failed on arrival: <assertion>"`.
-3. **Passes** → apply the task's **named RED mutation** (the 🔁 bullet) to production code, never to
+3. **Passes** → apply the task's **named RED mutation** (its `🔁 RED mutation:` bullet) to production code, never to
    the test. Run the verify command: it must fail with the failure the task names. Revert the
    mutation exactly, run the verify command again and confirm green. Record
    `"<file>: mutation <what> → failed on <failure>; reverted; re-run green"`.

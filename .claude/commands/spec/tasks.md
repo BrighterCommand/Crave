@@ -114,6 +114,55 @@ prompt MUST include:
     - Return true
 ```
 
+##### Characterisation and generated tasks
+
+Two more shapes, each with its own template. `/spec:implement` dispatches on the tag, so the tag must
+say which one a task is.
+
+**`CHARACTERISE`** — a test for behaviour an **earlier task may already deliver**. One task per
+acceptance criterion makes these unavoidable: once T3.2 adds the store, the tests for T3.3–T3.7 may
+all pass on arrival. Under `TEST + IMPLEMENT` a test that passes on arrival is `ALREADY_COMPLETE`, and
+the test is dropped or rewritten until it fails; under `CHARACTERISE` its RED is observed through a
+**named production mutation** instead, and the test is kept as written. Use `CHARACTERISE` whenever
+an earlier task in the list is expected to deliver the behaviour; use `TEST + IMPLEMENT` when the
+behaviour is new. If unsure, `CHARACTERISE`: a characterisation test that fails on arrival simply
+continues as a normal RED → GREEN.
+
+```markdown
+- [ ] **CHARACTERISE: [Behavior description]**
+  - **USE COMMAND**: `/tdd:test-first [behavior description for command]`
+  - Test location: "[test directory path]"
+  - Test file: `[When_condition_should_behavior.cs]`
+  - Expected to be delivered by: [the earlier task, e.g. T3.2]
+  - Test should verify:
+    - [verification point 1]
+  - 🔁 RED mutation: in `[production file]`, [the temporary change, e.g. "make IsTripped return false"] — the test must then fail on [the assertion that should fail]
+  - **⛔ APPROVAL GATE — STOP HERE and WAIT FOR USER APPROVAL in IDE before committing** *(fires in the `review-before` gear, which is the default)*
+  - If the test fails on arrival, implementation should:
+    - [implementation point 1]
+```
+
+The `🔁 RED mutation:` bullet is required: `/spec:implement` applies it to **production code, never
+the test**, checks the test fails **on the named assertion**, reverts it and checks green again. A
+mutation that would only cause a compile error or an unrelated exception proves nothing — name a
+change that makes the asserted behaviour wrong.
+
+**`GENERATE`** — the test files are **rendered by a generator** and must never be written by hand.
+
+```markdown
+- [ ] **GENERATE: [What is rendered]**
+  - Generator: `[the command that renders the tests]`
+  - Renders: [the files or folder it writes — never edited by hand]
+  - Verify: build, then `[the command that runs the generated tests]`[, and the audit `[…]`]
+  - **⛔ APPROVAL GATE — STOP HERE and WAIT FOR USER APPROVAL in IDE before committing** *(fires in the `review-before` gear, which is the default)*
+```
+
+`/spec:implement` expects a generated suite to build and pass when it is rendered, and fails the
+task otherwise. So place a `GENERATE` task **after** the tasks that add the types and behaviour the
+rendered tests use, never before them; the generated suite then confirms what those tasks built.
+Do not tag the generator run `PROJECT`: a `PROJECT` setup task must build, and is not committed as
+tests.
+
 ##### Why This Format?
 
 1. **Visible command**: The `/tdd:test-first` command is prominently displayed
@@ -143,14 +192,16 @@ there is then nothing to scope to short of the whole spec.
 
 ##### Task-type tag form (required)
 
-Every task checkbox opens its bold lead-in with exactly one of the four tags, followed
+Every task checkbox opens its bold lead-in with exactly one of the six tags, followed
 immediately by a colon, with any task id after the colon — one template line per tag:
 
 ```markdown
 - [ ] **TEST + IMPLEMENT: T1.1 — …**
-- [ ] **STRUCTURAL: T1.2 — …**
-- [ ] **PROJECT: T1.3 — …**
-- [ ] **DOC: T1.4 — …**
+- [ ] **CHARACTERISE: T1.2 — …**
+- [ ] **GENERATE: T1.3 — …**
+- [ ] **STRUCTURAL: T1.4 — …**
+- [ ] **PROJECT: T1.5 — …**
+- [ ] **DOC: T1.6 — …**
 ```
 
 The tag must come first, immediately after `**`. Never write the id before the tag — see the
@@ -204,6 +255,10 @@ After the sub-agent returns:
    - Each behavioral task uses the `TEST + IMPLEMENT` template with `/tdd:test-first` and the
      `⛔ APPROVAL GATE` line — none are split into separate TEST/IMPLEMENT tasks, and none omit
      the gate line.
+   - A task whose behaviour an earlier task delivers is `CHARACTERISE`, not `TEST + IMPLEMENT`,
+     and carries its `Expected to be delivered by:` and `🔁 RED mutation:` bullets.
+   - A generator run is `GENERATE`, names its generator command and what it renders, and comes
+     after the tasks that make the rendered tests build and pass.
    - No task is an implementation detail rather than a behavior.
    - If coverage is incomplete or a task is malformed, ask the sub-agent to revise (or fix
      it yourself) before writing.

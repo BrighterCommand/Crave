@@ -307,9 +307,22 @@ You are a skeptical reviewer. Assume the task list has problems — your job is 
 - Are there tasks that don't trace back to any requirement or design decision? (Scope creep.)
 
 **Task-Type Tag Form:**
-- Does every task checkbox open its bold lead-in with the tag first (`**STRUCTURAL: T1.2 —
+- Does every task checkbox open its bold lead-in with one of the six tags — `TEST + IMPLEMENT`,
+  `CHARACTERISE`, `GENERATE`, `STRUCTURAL`, `PROJECT`, `DOC` — first (`**STRUCTURAL: T1.2 —
   …**`), never the task id first (`**T1.2 — STRUCTURAL: …**`)? `/spec:show-me` counts a
   tag-second lead-in as `untagged` — flag any checkbox that drifts, outside a *DO NOT* block.
+
+**Characterisation and Generated Tasks:**
+- Is any `TEST + IMPLEMENT` task's behaviour already delivered by an earlier task in the list?
+  Its test will pass on arrival and `/spec:implement` will treat it as `ALREADY_COMPLETE`: it must
+  be `CHARACTERISE`. Flag each one.
+- Does every `CHARACTERISE` task name the earlier task expected to deliver it, and carry a
+  `🔁 RED mutation:` bullet? Is the mutation a change to **production** code that would make the
+  test fail **on the assertion it names** — not a compile error, not an unrelated exception, not a
+  change to the test? Flag a missing or unconvincing mutation.
+- Does every `GENERATE` task name its generator command and what it renders, and come **after**
+  the tasks that add the types and behaviour the rendered tests use? A generated suite that cannot
+  build or pass when rendered fails its task. Flag a generator run tagged `PROJECT`.
 
 ---
 
