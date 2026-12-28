@@ -299,7 +299,7 @@ var rows = new[]
             TasksFieldAssertions(
                 repositoryRoot,
                 ZeroIdTarget,
-                total: 5,
+                total: 6,
                 uncheckedCount: 0,
                 byTag: new Dictionary<string, int>
                 {
@@ -308,6 +308,7 @@ var rows = new[]
                     ["PROJECT"] = 0,
                     ["DOC"] = 0,
                     ["CHARACTERISE"] = 1,
+                    ["GENERATE + IMPLEMENT"] = 1,
                     ["GENERATE"] = 1,
                     ["untagged"] = 2,
                 }),

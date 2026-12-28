@@ -307,8 +307,8 @@ You are a skeptical reviewer. Assume the task list has problems — your job is 
 - Are there tasks that don't trace back to any requirement or design decision? (Scope creep.)
 
 **Task-Type Tag Form:**
-- Does every task checkbox open its bold lead-in with one of the six tags — `TEST + IMPLEMENT`,
-  `CHARACTERISE`, `GENERATE`, `STRUCTURAL`, `PROJECT`, `DOC` — first (`**STRUCTURAL: T1.2 —
+- Does every task checkbox open its bold lead-in with one of the seven tags — `TEST + IMPLEMENT`,
+  `CHARACTERISE`, `GENERATE + IMPLEMENT`, `GENERATE`, `STRUCTURAL`, `PROJECT`, `DOC` — first (`**STRUCTURAL: T1.2 —
   …**`), never the task id first (`**T1.2 — STRUCTURAL: …**`)? `/spec:show-me` counts a
   tag-second lead-in as `untagged` — flag any checkbox that drifts, outside a *DO NOT* block.
 
@@ -320,9 +320,13 @@ You are a skeptical reviewer. Assume the task list has problems — your job is 
   `🔁 RED mutation:` bullet? Is the mutation a change to **production** code that would make the
   test fail **on the assertion it names** — not a compile error, not an unrelated exception, not a
   change to the test? Flag a missing or unconvincing mutation.
-- Does every `GENERATE` task name its generator command and what it renders, and come **after**
-  the tasks that add the types and behaviour the rendered tests use? A generated suite that cannot
-  build or pass when rendered fails its task. Flag a generator run tagged `PROJECT`.
+- For a new backend, does the generated suite drive the work? Its generator run should be
+  `GENERATE + IMPLEMENT`, before the hand-written tasks for that backend, with a `RED:` bullet
+  naming what fails first (the types and members the task adds, or the generated tests) and an
+  `Implementation should:` list. Flag a new backend whose generated suite only confirms afterwards.
+- Does every `GENERATE` task confirm existing behaviour and come **after** the tasks that add what
+  its tests use? A `GENERATE` suite that cannot build or pass when rendered fails its task.
+- Does every generator task name its command and what it renders? Flag one tagged `PROJECT`.
 
 ---
 
