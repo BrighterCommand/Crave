@@ -150,7 +150,8 @@ change that makes the asserted behaviour wrong.
 **Generated suites** — test files **rendered by a generator**, never written by hand. Two shapes:
 
 - **`GENERATE + IMPLEMENT`** — the **preferred process for a new backend** (a new store, outbox or
-  transport): the rendered suite is the specification. The task renders the suite first, sees it
+  transport): the rendered suite is the specification
+  ([ADR 0100](../../../docs/adr/0100-generated-suites-drive-a-new-backend.md)). The task renders the suite first, sees it
   fail, then implements until it passes. Use it whenever the generator's suite describes behaviour
   the task is about to build.
 - **`GENERATE`** — re-render a suite for behaviour that already exists, to confirm it: the rendered
