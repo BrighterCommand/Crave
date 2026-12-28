@@ -130,7 +130,7 @@ continues as a normal RED → GREEN.
 
 ```markdown
 - [ ] **CHARACTERISE: [Behavior description]**
-  - **USE COMMAND**: `/tdd:test-first [behavior description for command]`
+  - **USE COMMAND**: `/tdd:test-first [characterised behavior for command]`
   - Test location: "[test directory path]"
   - Test file: `[When_condition_should_behavior.cs]`
   - Expected to be delivered by: [the earlier task, e.g. T3.2]
