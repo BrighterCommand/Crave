@@ -10,7 +10,7 @@ file says how this project uses them.
 
 ## Skills in Use
 
-- Which skill families does this project use (`spec`, `tdd`, `bugfix`, `adr`, `refactor`), and
+- Which skill families does this project use (`spec`, `tdd`, `bugfix`, `adr`, `refactor`, `pr`), and
   for what kinds of change?
 
 ## Local Skills

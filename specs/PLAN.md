@@ -447,6 +447,14 @@ and `../Darker`. Read them by relative path; edit them only in the install phase
       `unattended_driver` to `null`, the routing fixtures are regenerated, and the
       `Unattended:` clause leaves the next-step template in every copy.
 
+- [~] `/pr:merge-train` (issue #29; ADR 0101): plan, order and merge a batch of done PRs, rerunning
+      past known flakes only. The script `merge_train.cs` decides (`plan`, `conflicts`, `flakes`);
+      the command acts, behind an approval gate. The user's decisions: known flakes are a contract
+      file (`known_flaky_tests.md`, table format a Crave section); the ready label, merge method
+      and combined build are project facts in an optional `build_and_development.md` § *Merge
+      train*; the namespace is `pr:`. Next: install into Brighter, which then gets the stub, and
+      fill Brighter's list and § *Merge train* in an adoption walk; then run a real train.
+
 - [ ] Harvesting (Architecture 10): `harvested.txt`, the installer's takeover of harvested paths,
       and `crave harvest --from <repo> <path>`, which copies files into Crave and records where
       they came from. Build it when the first local skill is ready to harvest, so its needs

@@ -46,6 +46,8 @@ jobs:
         run: dotnet run tests/references_tests.cs
       - name: ADR tag check (self-contained)
         run: dotnet run .agents/crave/scripts/adr/adr_tags_tests.cs
+      - name: Merge train script (self-contained)
+        run: dotnet run .agents/crave/scripts/pr/merge_train_tests.cs
 
   install-brighter:
     # Upgrades a Brighter that already has a lock to this Crave: install must not need --force,
@@ -91,10 +93,14 @@ jobs:
       - name: Show what changed in Brighter
         working-directory: brighter
         run: git status --short --untracked-files=all
-      - name: Brighter's .agent_instructions are its own; install created none and changed only Crave sections
+      - name: Brighter's .agent_instructions are its own; install created only new contract stubs and changed only Crave sections
         working-directory: brighter
         run: |
-          test -z "$(git status --porcelain --untracked-files=all -- .agent_instructions | grep -v '^ M ')"
+          for file in $(git status --porcelain --untracked-files=all -- .agent_instructions | grep '^?? ' | cut -c4-); do
+            echo "$file: new; checking it is Crave's contract stub, unchanged"
+            diff <(tr -d '\r' < "../crave/contract/agent_instructions/$(basename "$file")") <(tr -d '\r' < "$file")
+          done
+          test -z "$(git status --porcelain --untracked-files=all -- .agent_instructions | grep -v -e '^ M ' -e '^?? ')"
           strip() { tr -d '\r' | sed '/^<!-- crave:begin /,/^<!-- crave:end /d'; }
           for file in $(git diff --name-only -- .agent_instructions); do
             echo "$file: Crave sections changed; checking the project's text is untouched"
