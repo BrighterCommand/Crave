@@ -19,6 +19,9 @@ command block that works from the repository root, on every operating system con
 - How do you run one test, or the tests matching a name? (`/tdd:test-first`, `/spec:implement`,
   `/bugfix:test` and `/bugfix:verify` use this to run the test they just
   wrote.)
+- What does a run whose filter matches no tests do: pass, fail, or fail with a particular exit
+  code or message? (The skills above treat "no tests matched" as a setup error, not as RED, so
+  they need to recognise it.)
 - How do you collect code coverage?
 - Which tests need infrastructure, and what command runs them? If a project-local skill runs them,
   name it here.
