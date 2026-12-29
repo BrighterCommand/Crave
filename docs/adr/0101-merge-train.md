@@ -94,7 +94,9 @@ required heading, because a project that never runs a train needs none of it.
 
 ### 5. A merge queue changes only the run step
 
-The command reads the base branch's rules. When a `merge_queue` rule is present, it adds each
+The command asks GraphQL for the base branch's `mergeQueue`, which reports a queue whether it was
+turned on in classic branch protection or in a ruleset; the REST rules API reports only the
+latter, and Brighter's queue is the former. When a queue is present, it adds each
 approved PR to the queue in order (`gh pr merge --auto`) and watches, instead of updating and
 merging itself. Failures are sorted the same way; rerunning a known flake means queueing again,
 once.
