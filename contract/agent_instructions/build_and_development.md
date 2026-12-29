@@ -30,3 +30,14 @@ command block that works from the repository root, on every operating system con
 
 - What must be running for development or integration tests (containers, emulators, services), and
   how do you start and stop it?
+
+## Merge train
+
+`/pr:merge-train` reads this section. Leave it out if the project never merges a batch of pull
+requests; the command then asks for the label and skips the combined build.
+
+- Which label marks a pull request as done and ready to merge?
+- Which merge method does the project use: merge commit, squash or rebase?
+- Which command builds the combined result of several pull requests, and which tests can run with
+  no infrastructure (no containers, brokers or cloud services) to check they work together? Give
+  commands that run from the repository root. Say "none" to skip the combined build.

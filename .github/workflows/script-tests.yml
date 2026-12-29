@@ -46,6 +46,8 @@ jobs:
         run: dotnet run tests/references_tests.cs
       - name: ADR tag check (self-contained)
         run: dotnet run .agents/crave/scripts/adr/adr_tags_tests.cs
+      - name: Merge train script (self-contained)
+        run: dotnet run .agents/crave/scripts/pr/merge_train_tests.cs
 
   install-brighter:
     # Upgrades a Brighter that already has a lock to this Crave: install must not need --force,

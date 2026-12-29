@@ -12,7 +12,8 @@ Claude Code reads it through `@AGENTS.md` in `CLAUDE.md`.
 
 <!-- crave:begin workflow -->
 This repository uses Crave's workflows: specs (`/spec:*`), test-first development
-(`/tdd:test-first`), bugfixes (`/bugfix:*`), ADRs (`/adr`) and refactoring (`/refactor:*`).
+(`/tdd:test-first`), bugfixes (`/bugfix:*`), ADRs (`/adr`), refactoring (`/refactor:*`) and merge
+trains (`/pr:merge-train`).
 
 - **Write every new test with `/tdd:test-first <behaviour>`**, and stop for approval once it fails
   for the right reason. The gate is armed by default: only `/spec:gear` disarms it, for one spec,
