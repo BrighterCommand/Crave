@@ -81,7 +81,10 @@ Row("plan: drafts, conflicts, unapproved, uncomputed and unlabelled PRs are excl
 Row("plan: no eligible PR exits 1", t =>
 {
     t.Write("prs.json", Prs(Pr(1, draft: true)));
-    t.Expect(t.Run("plan", "--prs", "prs.json", "--label", "3 - Done"), 1, "order: \n");
+    var run = t.Run("plan", "--prs", "prs.json", "--label", "3 - Done");
+    t.Expect(run, 1, "## Eligible (0)");
+    if (!run.Output.ReplaceLineEndings("\n").Contains("order: \n", StringComparison.Ordinal))
+        t.Failures.Add($"expected an empty order line; output:\n{run.Output.TrimEnd()}");
 });
 
 Row("plan: flake fixes go first, by linked known-flake issue or by title", t =>
@@ -208,7 +211,7 @@ Row("flakes: an entry without a signature is reported and matches nothing; other
 
 Row("flakes: a CRLF list is read", t =>
 {
-    t.Write("flakes.md", Flakes.Replace("\n", "\r\n"));
+    t.Write("flakes.md", Flakes.ReplaceLineEndings("\r\n"));
     t.Write("failures.txt", "Bus.Tests.When_publishing_concurrently\tTimeoutException\r\n");
     t.Write("changed.txt", "src/a.cs\r\n");
     t.Expect(t.Run("flakes", "--flakes", "flakes.md", "--failures", "failures.txt", "--changed", "changed.txt"), 0, "flakes: rerun");
